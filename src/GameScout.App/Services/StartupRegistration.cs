@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using GameScout.Core.Hosting;
 using Microsoft.Win32;
 
 namespace GameScout.App.Services;
@@ -11,7 +12,7 @@ namespace GameScout.App.Services;
 public sealed class StartupRegistration
 {
     /// <summary>The argument passed when Windows launches the app at sign-in.</summary>
-    public const string StartupArgument = "--tray";
+    public const string StartupArgument = StartupOptions.TrayArgument;
 
     private readonly string _runKeyPath;
     private readonly string _valueName;

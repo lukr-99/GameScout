@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using GameScout.Core.Abstractions;
 using GameScout.Core.Games;
 
@@ -9,9 +10,11 @@ namespace GameScout.Core.Sources.GamerPower;
 /// Reads the public GamerPower giveaways feed to surface "normally paid, currently free" games
 /// across many storefronts (Steam, GOG, Prime Gaming, itch.io, ...). Free-to-play titles (no real
 /// list price) are dropped, and Epic entries are skipped because the dedicated Epic source is
-/// authoritative for them.
+/// authoritative for them. A giveaway where another site hands out store keys (for example Alienware
+/// Arena keys for Steam) is marked <see cref="ClaimChannel.KeyGiveaway"/>: the game is not free on
+/// the store itself.
 /// </summary>
-public sealed class GamerPowerSource : IGiveawaySource
+public sealed partial class GamerPowerSource : IGiveawaySource
 {
     /// <summary>All full-game giveaways across platforms, most recent first.</summary>
     public const string AllGamesEndpoint =
@@ -64,7 +67,7 @@ public sealed class GamerPowerSource : IGiveawaySource
             if (worth is null or <= 0m)
                 continue; // Free-to-play / unknown value: not a paid-game giveaway.
 
-            GameStore store = DetectStore(entry.Platforms);
+            GameStore store = DetectStore(entry.Platforms, entry.Title);
             if (store == GameStore.Epic)
                 continue; // The dedicated Epic source is authoritative; avoid duplicates.
 
@@ -77,7 +80,8 @@ public sealed class GamerPowerSource : IGiveawaySource
                 StartsUtc: null,
                 EndsUtc: ParseEndDate(entry.EndDate),
                 ImageUrl: entry.Thumbnail ?? entry.Image,
-                WorthAmount: worth));
+                WorthAmount: worth,
+                Channel: IsKeyGiveaway(entry) ? ClaimChannel.KeyGiveaway : ClaimChannel.Store));
         }
 
         return games;
@@ -95,18 +99,30 @@ public sealed class GamerPowerSource : IGiveawaySource
             : null;
     }
 
-    private static GameStore DetectStore(string? platforms)
+    /// <summary>
+    /// Whether the giveaway hands out store keys from another site rather than the store giving the
+    /// game away. GamerPower names these "Key Giveaway" and its description talks about keys.
+    /// </summary>
+    /// <param name="entry">The feed entry.</param>
+    private static bool IsKeyGiveaway(GamerPowerGiveawayDto entry)
+        => KeyWord().IsMatch(entry.Title ?? string.Empty) || KeyWord().IsMatch(entry.Description ?? string.Empty);
+
+    private static GameStore DetectStore(string? platforms, string title)
     {
-        if (string.IsNullOrWhiteSpace(platforms))
+        // The platforms list is the main signal; the "(Store)" part of the title fills the gaps,
+        // for example "(IndieGala)" on a "PC, DRM-Free" entry. Only that part of the title is read:
+        // the game's own name can hide a store's name ("My Darkest Witch" contains "itch").
+        string haystack = $"{platforms} {StoreHint(title)}";
+        if (string.IsNullOrWhiteSpace(haystack))
             return GameStore.Unknown;
 
-        bool Has(string token) => platforms.Contains(token, StringComparison.OrdinalIgnoreCase);
+        bool Has(string token) => haystack.Contains(token, StringComparison.OrdinalIgnoreCase);
 
         if (Has("Steam")) return GameStore.Steam;
         if (Has("Epic")) return GameStore.Epic;
         if (Has("GOG")) return GameStore.Gog;
         if (Has("Prime")) return GameStore.PrimeGaming;
-        if (Has("itch")) return GameStore.Itch;
+        if (Has("itch.io") || Has("itchio")) return GameStore.Itch;
         if (Has("Ubisoft") || Has("Uplay")) return GameStore.Ubisoft;
         if (Has("Origin") || Has("EA ")) return GameStore.Origin;
         if (Has("Fanatical")) return GameStore.Fanatical;
@@ -114,6 +130,13 @@ public sealed class GamerPowerSource : IGiveawaySource
         if (Has("Humble")) return GameStore.Humble;
         if (Has("Xbox") || Has("Microsoft")) return GameStore.Microsoft;
         return GameStore.Other;
+    }
+
+    private static string StoreHint(string title)
+    {
+        int open = title.LastIndexOf('(');
+        int close = title.LastIndexOf(')');
+        return open >= 0 && close > open ? title[(open + 1)..close] : string.Empty;
     }
 
     private static DateTimeOffset? ParseEndDate(string? endDate)
@@ -143,4 +166,7 @@ public sealed class GamerPowerSource : IGiveawaySource
 
         return string.Join(' ', cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
+
+    [GeneratedRegex(@"\bkeys?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex KeyWord();
 }

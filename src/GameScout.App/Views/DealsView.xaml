@@ -37,21 +37,27 @@
                                            Foreground="{DynamicResource Discount.Foreground}"
                                            FontSize="10" FontWeight="Bold" />
                             </Border>
+                            <Border Style="{StaticResource Tag}" Background="{DynamicResource Watch}"
+                                    Visibility="{Binding IsWatched, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="{Binding WatchedName, StringFormat='On your watchlist: {0}'}">
+                                <TextBlock Text="WATCHLIST" Foreground="{DynamicResource Watch.Foreground}"
+                                           FontSize="10" FontWeight="Bold" />
+                            </Border>
                         </StackPanel>
                         <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource Text.Primary}" TextWrapping="Wrap" />
+                                   Foreground="{DynamicResource Tray.TextPrimaryBrush}" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                             <TextBlock Text="{Binding SalePrice}" FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource Accent}" />
+                                       Foreground="{DynamicResource Tray.PrimaryBrush}" />
                             <TextBlock Text="{Binding NormalPrice}" FontSize="12" Margin="8,0,0,0"
                                        VerticalAlignment="Center"
-                                       Foreground="{DynamicResource Text.Muted}"
+                                       Foreground="{DynamicResource Tray.TextSecondaryBrush}"
                                        TextDecorations="Strikethrough" />
                         </StackPanel>
                     </StackPanel>
 
                     <TextBlock Grid.Column="2" Text="&#x3009;" VerticalAlignment="Center"
-                               Margin="8,0,2,0" FontSize="16" Foreground="{DynamicResource Text.Muted}" />
+                               Margin="8,0,2,0" FontSize="16" Foreground="{DynamicResource Tray.TextSecondaryBrush}" />
                 </Grid>
             </Button>
         </DataTemplate>
@@ -66,22 +72,22 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,10">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="{Binding StatusText}" FontSize="13"
-                           Foreground="{DynamicResource Text.Secondary}" />
+                           Foreground="{DynamicResource Tray.TextSecondaryBrush}" />
                 <TextBlock Text="{Binding LastUpdatedText}" FontSize="12" Margin="8,0,0,0"
-                           Foreground="{DynamicResource Text.Muted}"
+                           Foreground="{DynamicResource Tray.TextSecondaryBrush}"
                            Visibility="{Binding LastUpdatedText, Converter={StaticResource StringToVisibility}}" />
             </StackPanel>
             <Border Margin="0,8,0,0" Padding="10,7" CornerRadius="8"
                     Background="{DynamicResource Accent.Soft}"
                     Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="{Binding ErrorText}" TextWrapping="Wrap" FontSize="11"
-                           Foreground="{DynamicResource Text.Secondary}" />
+                           Foreground="{DynamicResource Tray.TextSecondaryBrush}" />
             </Border>
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
             <StackPanel>
-                <TextBlock Text="Finding deals…" FontSize="13" Foreground="{DynamicResource Text.Muted}"
+                <TextBlock Text="Finding deals…" FontSize="13" Foreground="{DynamicResource Tray.TextSecondaryBrush}"
                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
                 <ItemsControl ItemsSource="{Binding Deals}" ItemTemplate="{StaticResource DealCard}" />
             </StackPanel>

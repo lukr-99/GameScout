@@ -17,5 +17,5 @@ internal static class Samples
 
     public static string CheapSharkDeals() => Load("cheapshark-deals.json");
 
-    public static string GitHubRelease() => Load("github-release.json");
+    public static string CheapSharkFree() => Load("cheapshark-free.json");
 }

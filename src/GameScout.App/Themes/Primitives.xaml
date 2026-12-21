@@ -1,11 +1,19 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:games="clr-namespace:GameScout.Core.Games;assembly=GameScout.Core">
+                    xmlns:games="clr-namespace:GameScout.Core.Games;assembly=GameScout.Core"
+                    xmlns:conv="clr-namespace:GameScout.App.Converters">
+
+    <conv:StoreLabelConverter x:Key="StoreLabel" />
+    <conv:OfferTimingConverter x:Key="OfferTiming" />
+    <conv:StringToVisibilityConverter x:Key="StringToVisibility" />
+    <conv:CountToVisibilityConverter x:Key="CountToVisibility" />
+    <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+    <conv:ImageUrlToSourceConverter x:Key="ImageSource" />
 
     <!-- Rounded accent button. Colors come from semantic keys so themes swap cleanly. -->
     <Style x:Key="PrimaryButton" TargetType="Button">
-        <Setter Property="Background" Value="{DynamicResource Accent}" />
-        <Setter Property="Foreground" Value="{DynamicResource Accent.Foreground}" />
+        <Setter Property="Background" Value="{DynamicResource Tray.PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tray.OnPrimaryBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="14,7" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -33,14 +41,14 @@
     <!-- Quiet secondary button (border only). -->
     <Style x:Key="GhostButton" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tray.TextSecondaryBrush}" />
         <Setter Property="Padding" Value="12,6" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Root" Background="{TemplateBinding Background}"
-                            BorderBrush="{DynamicResource Border.Subtle}" BorderThickness="1"
+                            BorderBrush="{DynamicResource Tray.BorderBrush}" BorderThickness="1"
                             CornerRadius="7" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
@@ -54,15 +62,12 @@
         </Setter>
     </Style>
 
-    <!-- Theme-aware text input used by settings and future forms. -->
-    <Style x:Key="ScoutTextBox" TargetType="TextBox">
-        <Setter Property="Background" Value="{DynamicResource Input.Background}" />
-        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
-        <Setter Property="CaretBrush" Value="{DynamicResource Text.Primary}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Border.Subtle}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="8,6" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
+    <!-- Small tag next to the store badge ("Watchlist", "Key from another site"). -->
+    <Style x:Key="Tag" TargetType="Border">
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="Margin" Value="6,0,0,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!-- Clickable game card. Chrome is fully templated so hover/theme come from semantic keys. -->
@@ -73,15 +78,24 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Card" Background="{DynamicResource Surface.Card}"
-                            BorderBrush="{DynamicResource Border.Subtle}" BorderThickness="1"
+                    <Border x:Name="Card" Background="{DynamicResource Tray.SurfaceBrush}"
+                            BorderBrush="{DynamicResource Tray.BorderBrush}" BorderThickness="1"
                             CornerRadius="10" Padding="10">
                         <ContentPresenter />
                     </Border>
                     <ControlTemplate.Triggers>
+                        <!-- A watched game keeps a colored outline so it stands out in the list. -->
+                        <DataTrigger Binding="{Binding IsWatched}" Value="True">
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Watch}" />
+                            <Setter TargetName="Card" Property="BorderThickness" Value="2" />
+                        </DataTrigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Tray.FocusBrush}" />
+                            <Setter TargetName="Card" Property="BorderThickness" Value="2" />
+                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Card" Property="Background" Value="{DynamicResource Surface.CardHover}" />
-                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Tray.PrimaryBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -105,98 +119,15 @@
             <DataTrigger Binding="{Binding Store}" Value="{x:Static games:GameStore.Gog}">
                 <Setter Property="Background" Value="{DynamicResource Badge.Gog}" />
             </DataTrigger>
-        </Style.Triggers>
-    </Style>
-
-    <!-- Slim, theme-aware scrollbar. The thumb reads semantic brushes via DynamicResource so it
-         recolors on a theme swap; the track and paging buttons stay transparent for an overlay look. -->
-    <Style x:Key="ScoutScrollThumb" TargetType="Thumb">
-        <Setter Property="MinHeight" Value="24" />
-        <Setter Property="MinWidth" Value="24" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="Bar" CornerRadius="4" Margin="2"
-                            Background="{DynamicResource ScrollBar.Thumb}" />
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bar" Property="Background" Value="{DynamicResource ScrollBar.ThumbHover}" />
-                        </Trigger>
-                        <Trigger Property="IsDragging" Value="True">
-                            <Setter TargetName="Bar" Property="Background" Value="{DynamicResource ScrollBar.ThumbHover}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- Invisible paging area behind the thumb (click-to-page still works). -->
-    <Style x:Key="ScrollPageButton" TargetType="RepeatButton">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Focusable" Value="False" />
-        <Setter Property="IsTabStop" Value="False" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="RepeatButton">
-                    <Border Background="Transparent" />
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <ControlTemplate x:Key="VerticalScrollBar" TargetType="ScrollBar">
-        <Grid Background="Transparent">
-            <Track x:Name="PART_Track" IsDirectionReversed="True">
-                <Track.DecreaseRepeatButton>
-                    <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource ScrollPageButton}" />
-                </Track.DecreaseRepeatButton>
-                <Track.Thumb>
-                    <Thumb Style="{StaticResource ScoutScrollThumb}" />
-                </Track.Thumb>
-                <Track.IncreaseRepeatButton>
-                    <RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource ScrollPageButton}" />
-                </Track.IncreaseRepeatButton>
-            </Track>
-        </Grid>
-    </ControlTemplate>
-
-    <ControlTemplate x:Key="HorizontalScrollBar" TargetType="ScrollBar">
-        <Grid Background="Transparent">
-            <Track x:Name="PART_Track">
-                <Track.DecreaseRepeatButton>
-                    <RepeatButton Command="ScrollBar.PageLeftCommand" Style="{StaticResource ScrollPageButton}" />
-                </Track.DecreaseRepeatButton>
-                <Track.Thumb>
-                    <Thumb Style="{StaticResource ScoutScrollThumb}" />
-                </Track.Thumb>
-                <Track.IncreaseRepeatButton>
-                    <RepeatButton Command="ScrollBar.PageRightCommand" Style="{StaticResource ScrollPageButton}" />
-                </Track.IncreaseRepeatButton>
-            </Track>
-        </Grid>
-    </ControlTemplate>
-
-    <!-- Implicit style: every ScrollBar in the app picks this up. -->
-    <Style TargetType="{x:Type ScrollBar}">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Width" Value="10" />
-        <Setter Property="MinWidth" Value="10" />
-        <Setter Property="Template" Value="{StaticResource VerticalScrollBar}" />
-        <Style.Triggers>
-            <Trigger Property="Orientation" Value="Horizontal">
-                <Setter Property="Width" Value="Auto" />
-                <Setter Property="MinWidth" Value="0" />
-                <Setter Property="Height" Value="10" />
-                <Setter Property="MinHeight" Value="10" />
-                <Setter Property="Template" Value="{StaticResource HorizontalScrollBar}" />
-            </Trigger>
+            <DataTrigger Binding="{Binding Store}" Value="{x:Static games:GameStore.Ubisoft}">
+                <Setter Property="Background" Value="{DynamicResource Badge.Ubisoft}" />
+            </DataTrigger>
         </Style.Triggers>
     </Style>
 
     <!-- Tab headers styled with semantic colors. -->
     <Style x:Key="ScoutTabItem" TargetType="TabItem">
-        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tray.TextSecondaryBrush}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Template">
@@ -212,7 +143,7 @@
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Tab" Property="Background" Value="{DynamicResource Accent.Soft}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Tray.PrimaryBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

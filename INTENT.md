@@ -1,26 +1,24 @@
 # INTENT
 
 ## Current intent
-GameScout: a small WPF (.NET 10) Windows tray app that, on launch, reports **free-to-keep** games
-(Epic/Steam/GOG/itch/… — "Free now" tab) and **popular games on sale** (with cover art and prices —
-"On sale" tab), with a run-at-startup toggle and light/dark theming (including the native Win11
-title bar). Built with DI + MVVM, platform-neutral tested Core, one class per file.
+GameScout: a small WPF (.NET 10) Windows tray app on dotnetlib's tray kit that reports paid games
+that are free to keep ("Free now") and popular games on sale ("On sale"), filtered to the stores the
+user cares about, and notifies when a game on the user's watchlist is free or on sale. It updates
+itself from GitHub Releases. Built to the CodePrint baseline: DI + MVVM, platform-neutral tested Core,
+one type per file.
 
-## Where things stand (2026-08-29, session 5)
-- Core: model, giveaway + deal sources, aggregators (with **min-worth filter**), `AddGameScoutCore`
-  DI module, validated JSON settings, and an **update checker** (GitHub Releases) — **done, tested
-  (45/45)**.
-- App: DI composition root, two-tab MVVM UI with image cards, themed Win11 chrome, tray (with update
-  notification + open-log), icon, scan logging, and persisted locale/country/min-worth settings —
-  **done, builds clean (0/0)**.
-- **Installer + release automation verified:** `v0.1.0` published successfully. The dev version is
-  now `0.2.0`; Start Menu/App Paths registration is improved for the next installer.
-- **Private-repo limitation confirmed:** anonymous update discovery returns 404. Silent update is
-  deferred until binaries have a public endpoint or explicit user authentication.
-- **Verified live/headless** (free 13+1 after filtering, deals 32; update check runs). Visual
-  rendering still needs a real display.
+## Where things stand (2026-12-21, session 6)
+- Fixed: updates now install (verified download, silent Setup, restart) instead of only downloading.
+- Fixed: $0 store deals (Epic 100% off) show under Free now, never under On sale.
+- Fixed: third-party key giveaways (Dwarven Realms via Alienware Arena) no longer pass as free store
+  games; hidden by default, tagged when shown.
+- New: store filter, watchlist with notifications and a 4-hour re-scan, settings page on the
+  DotNetLib.Tray kit, System theme, single instance, `--settings <path>`.
+- Core tests 108/108 on Linux; App window tests run only on Windows CI. Version is 0.4.0 (not
+  tagged yet).
 
 ## Next steps
-1. Visual smoke test on a machine with a display (tabs, images, settings, themed title bar, startup/tray).
-2. Choose a public binary endpoint or explicit authentication design for update discovery.
-3. Add cover-image caching/placeholders and improve offline UI behavior.
+1. Add the `DOTNETLIB_PACKAGES_TOKEN` secret if missing, merge, and check CI on Windows.
+2. Visual check on Windows: main window, settings page, tray menu, light and dark.
+3. Tag v0.4.0, install it by hand once over 0.3.0, then confirm 0.4.x updates itself.
+4. Optional: import a public Steam wishlist into the watchlist.

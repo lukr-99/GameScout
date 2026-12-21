@@ -8,13 +8,9 @@ namespace GameScout.App;
 /// <summary>Modal About page: app facts, author credit, feedback links and credits.</summary>
 public partial class AboutWindow : Window
 {
-    private readonly ThemeManager _theme;
-    private WindowChromeThemer? _themer;
-
     /// <summary>Initializes the window and fills it from <see cref="AboutInfo"/> and <see cref="AppInfo"/>.</summary>
-    public AboutWindow(ThemeManager theme)
+    public AboutWindow()
     {
-        _theme = theme ?? throw new ArgumentNullException(nameof(theme));
         InitializeComponent();
 
         VersionText.Text = $"Version {AppInfo.Version}";
@@ -26,22 +22,8 @@ public partial class AboutWindow : Window
         CopyrightText.Text = AboutInfo.Copyright;
         LicenseNoteText.Text = AboutInfo.LicenseNote;
 
-        _theme.ThemeChanged += OnThemeChanged;
-        Closed += (_, _) => _theme.ThemeChanged -= OnThemeChanged;
         Loaded += OnLoaded;
     }
-
-    /// <inheritdoc/>
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        _themer = new WindowChromeThemer(this);
-        ApplyChrome();
-    }
-
-    private void OnThemeChanged(object? sender, EventArgs e) => ApplyChrome();
-
-    private void ApplyChrome() => _themer?.Apply(_theme.Current == AppTheme.Dark);
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {

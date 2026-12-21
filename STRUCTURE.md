@@ -4,56 +4,57 @@ Repository layout and dependency intent.
 
 ```text
 GameScout/
-|- .github/workflows/            (ci.yml, release.yml)
-|- installer/GameScout.iss       (Inno Setup installer script)
-|- docs/RELEASING.md
+|- .github/workflows/            (ci.yml, release.yml; both need DOTNETLIB_PACKAGES_TOKEN)
+|- .kiln/workflows/ci.yml        (local Linux CI)
+|- installer/GameScout.iss       (Inno Setup: silent-update relaunch, uninstall stops the app)
+|- docs/                         (RELEASING.md, pitfalls.md)
+|- nuget.config                  (nuget.org + dotnetlib's GitHub Packages feed for DotNetLib.*)
 |- src/
 |  |- GameScout.Core/                     (net10.0, platform-neutral, no WPF)
-|  |  |- Abstractions/
-|  |  |  |- IGiveawaySource.cs            (free-game sources)
-|  |  |  |- IDealSource.cs                (on-sale sources)
-|  |  |  |- IHttpTextClient.cs
+|  |  |- Abstractions/                    (IGiveawaySource, IDealSource, IHttpTextClient)
 |  |  |- About/                           (AboutInfo: author, links, credits)
-|  |  |- Aggregation/
-|  |  |  |- GiveawayAggregator.cs         (free games, parallel fan-out)
-|  |  |  |- DealAggregator.cs             (deals, dedupe by title, deepest first)
-|  |  |- DependencyInjection/
-|  |  |  |- GameScoutOptions.cs
-|  |  |  |- ServiceCollectionExtensions.cs (AddGameScoutCore)
-|  |  |- Games/                           (FreeGame, GameDeal, reports, GameStore(+names))
-|  |  |- Mvvm/                            (ObservableObject, RelayCommand)
+|  |  |- Aggregation/                     (GiveawayAggregator, DealAggregator: leaves $0 deals out)
+|  |  |- DependencyInjection/             (GameScoutOptions: live region; AddGameScoutCore, AddGameScoutUpdates)
+|  |  |- Filtering/                       (OfferFilter, StoreCatalog, StoreOption)
+|  |  |- Games/                           (FreeGame, GameDeal, ClaimChannel, reports, GameStore(+names))
+|  |  |- Hosting/                         (StartupOptions: --tray, --settings; ScoutSummary: tray texts)
 |  |  |- Net/HttpTextClient.cs
-|  |  |- Settings/                        (validated settings model + atomic JSON store)
+|  |  |- Settings/                        (GameScoutSettings format 2, atomic JSON store)
 |  |  |- Sources/
-|  |  |  |- Epic/                         (free games + images + worth)
-|  |  |  |- GamerPower/                   (all-platform giveaways + images, skips Epic)
-|  |  |  |- CheapShark/                   (deals: prices, discount, images, store map)
-|  |  |- Updating/                        (GitHub release source, version parse, UpdateChecker)
-|  |- GameScout.App/                      (net10.0-windows, WPF + WinForms tray)
-|     |- Assets/gamescout.ico             (app + window + tray icon)
-|     |- Converters/Converters.cs
-|     |- Services/                        (ThemeManager, WindowChromeThemer, StartupRegistration,
-|     |                                    SettingsService, ScanLog, UrlOpener, AppIcon)
-|     |- ViewModels/                      (ScannerViewModel base, FreeGamesViewModel,
-|     |                                    DealsViewModel, MainWindowViewModel, SettingsViewModel)
-|     |- Views/                           (FreeGamesView, DealsView user controls)
-|     |- Themes/                          (Theme.Light, Theme.Dark, Primitives)
-|     |- App.xaml (+ .cs)                 (DI composition root + tray)
-|     |- MainWindow.xaml (+ .cs)          (shell: top bar + tabs + footer)
-|     |- AboutWindow.xaml (+ .cs)         (hero, author card, feedback links, credits)
-|     |- SettingsWindow.xaml (+ .cs)      (locale/country/min-worth editor)
+|  |  |  |- Epic/                         (weekly free games; region read at each scan)
+|  |  |  |- GamerPower/                   (giveaways; marks key giveaways; skips Epic)
+|  |  |  |- CheapShark/                   (deals; CheapSharkFreeGamesSource for $0 deals)
+|  |  |- Updating/                        (UpdateInstaller, UpdateCoordinator, Sha256Checksum,
+|  |  |                                    GameScoutReleases, IInstallerLauncher)
+|  |  |- Watching/                        (WatchlistMatcher, WatchAlerts, WatchHit)
+|  |- GameScout.App/                      (net10.0-windows, WPF on DotNetLib.Tray)
+|     |- Assets/gamescout.ico
+|     |- Composition/AppServices.cs       (the only composition root)
+|     |- Converters/                      (one converter per file)
+|     |- Services/                        (SettingsService, StartupRegistration, ScanLog, UrlOpener,
+|     |                                    AppInfo, AppIconFile, ProcessInstallerLauncher)
+|     |- Shell/                           (AppShell, TrayMenu, TrayMenuState, TrayMenuActions)
+|     |- Theming/                         (ThemeService, GameScoutPalettes, WindowChromeThemer)
+|     |- Themes/                          (Primitives.xaml, Extras.Light.xaml, Extras.Dark.xaml)
+|     |- ViewModels/                      (ScannerViewModel, Free/Deals view-models and cards,
+|     |                                    MainWindowViewModel, SettingsViewModel, StoreToggle)
+|     |- Views/                           (FreeGamesView, DealsView)
+|     |- App.xaml (+ .cs)                 (single instance, kit resources, starts the shell)
+|     |- MainWindow, SettingsWindow, AboutWindow
 |- tests/
 |  |- GameScout.Core.Tests/              (net10.0, xUnit; Samples/ fixtures, TestSupport/ stubs)
+|  |- GameScout.App.Tests/               (net10.0-windows: windows open in light and dark, contrast)
 |- Directory.Build.props / global.json / GameScout.slnx
-|- README / HANDOFF / RULES / AGENTS / STRUCTURE / INTENT / TODO / WORKLOG
+|- README / ARCHITECTURE / CONTRIBUTING / HANDOFF / RULES / AGENTS / STRUCTURE / INTENT / TODO / WORKLOG
 ```
 
 ## Dependency graph
 ```text
-GameScout.App  ->  GameScout.Core  (via Microsoft.Extensions.DependencyInjection)
+GameScout.App  ->  GameScout.Core, DotNetLib.Tray (WPF UI, H.NotifyIcon)
+GameScout.Core ->  DotNetLib.Core, Microsoft.Extensions.DependencyInjection.Abstractions
 GameScout.Core.Tests  ->  GameScout.Core
+GameScout.App.Tests   ->  GameScout.App
 ```
 
-`Core` references only `Microsoft.Extensions.DependencyInjection.Abstractions` (for the
-`AddGameScoutCore` module) and stays free of any WPF/WinForms dependency. The app builds the
-`ServiceProvider` and registers the `HttpClient` + `IHttpTextClient` the sources depend on.
+`Core` stays free of any WPF/WinForms dependency. The app builds the `ServiceProvider`, registers
+the `HttpClient` + `IHttpTextClient` the sources depend on, and the `IInstallerLauncher`.

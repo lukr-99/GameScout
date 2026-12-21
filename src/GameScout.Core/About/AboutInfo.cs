@@ -26,8 +26,8 @@ public static class AboutInfo
 
     /// <summary>Note about the licence of the GameScout source and binaries.</summary>
     public const string LicenseNote =
-        "GameScout is published on GitHub. No open-source licence file is included yet, "
-        + "so all rights stay with the author.";
+        "GameScout is licensed under the PolyForm Noncommercial License 1.0.0: free to use, change "
+        + "and share for any noncommercial purpose. The full terms are in LICENSE.md on GitHub.";
 
     /// <summary>Address of the author's Instagram profile.</summary>
     public const string InstagramUrl = "https://www.instagram.com/lukas9krejci/";
@@ -51,6 +51,9 @@ public static class AboutInfo
     [
         new CreditEntry(".NET and WPF", "Runtime and user interface", "MIT, Microsoft"),
         new CreditEntry("Microsoft.Extensions.DependencyInjection", "Wires the app together", "MIT, Microsoft"),
+        new CreditEntry("WPF UI", "Light, dark and high contrast control styles", "MIT, lepoco"),
+        new CreditEntry("H.NotifyIcon", "The tray icon and its menu", "MIT, HavenDV"),
+        new CreditEntry("dotnetlib", "Tray kit, settings page and self-update", "Part of the author's own libraries"),
         new CreditEntry("Epic Games Store", "Free game promotions feed", "Public feed, content belongs to Epic Games"),
         new CreditEntry("GamerPower", "Free giveaways from other stores", "Public API, content belongs to GamerPower and the stores"),
         new CreditEntry("CheapShark", "Game sale prices and discounts", "Public API, content belongs to CheapShark and the stores"),

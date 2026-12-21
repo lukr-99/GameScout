@@ -57,4 +57,8 @@ public sealed class AboutInfoTests
 
         Assert.DoesNotContain('\u2014', all);
     }
+
+    [Fact]
+    public void LicenseNote_NamesTheLicense()
+        => Assert.Contains("PolyForm Noncommercial License 1.0.0", AboutInfo.LicenseNote, StringComparison.Ordinal);
 }

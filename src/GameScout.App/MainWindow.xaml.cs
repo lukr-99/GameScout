@@ -6,42 +6,36 @@ using GameScout.App.ViewModels;
 namespace GameScout.App;
 
 /// <summary>
-/// The shell window. View wiring only: keeps the native chrome tinted to the theme, and the close
-/// box hides to the tray (full exit is via the tray menu).
+/// The shell window. View wiring only: its buttons raise events the app shell handles, and the
+/// close box hides to the tray (full exit is via the tray menu).
 /// </summary>
 public partial class MainWindow : Window
 {
-    private readonly ThemeManager _theme;
-    private WindowChromeThemer? _themer;
-
-    /// <summary>Initializes the window with its view-model and theme manager (injected).</summary>
-    public MainWindow(MainWindowViewModel viewModel, ThemeManager theme)
+    /// <summary>Initializes the window with its view-model (injected).</summary>
+    public MainWindow(MainWindowViewModel viewModel)
     {
-        _theme = theme ?? throw new ArgumentNullException(nameof(theme));
         InitializeComponent();
         // Show the running version in the title bar so a dev/test build is distinct from a release.
         Title = AppInfo.TitleWithVersion;
         DataContext = viewModel;
-        _theme.ThemeChanged += OnThemeChanged;
     }
 
-    /// <inheritdoc/>
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        _themer = new WindowChromeThemer(this);
-        ApplyChrome();
-    }
+    /// <summary>Raised for Settings (null) and Stores ("stores"), with the section to open.</summary>
+    public event EventHandler<string?>? SettingsRequested;
 
-    private void OnThemeChanged(object? sender, EventArgs e) => ApplyChrome();
+    /// <summary>Raised for the About button.</summary>
+    public event EventHandler? AboutRequested;
 
-    private void ApplyChrome() => _themer?.Apply(_theme.Current == AppTheme.Dark);
+    /// <summary>Raised for the Hide button.</summary>
+    public event EventHandler? HideRequested;
+
+    /// <summary>Whether closing really closes; false hides to the tray instead.</summary>
+    public bool AllowClose { get; set; }
 
     /// <inheritdoc/>
     protected override void OnClosing(CancelEventArgs e)
     {
-        // Unless the app is really exiting, keep it alive in the tray instead of closing.
-        if (System.Windows.Application.Current is App { IsExiting: false })
+        if (!AllowClose)
         {
             e.Cancel = true;
             Hide();
@@ -50,21 +44,11 @@ public partial class MainWindow : Window
         base.OnClosing(e);
     }
 
-    private void OnHideClick(object sender, RoutedEventArgs e)
-    {
-        if (System.Windows.Application.Current is App app)
-            app.HideToTray();
-    }
+    private void OnHideClick(object sender, RoutedEventArgs e) => HideRequested?.Invoke(this, EventArgs.Empty);
 
-    private void OnSettingsClick(object sender, RoutedEventArgs e)
-    {
-        if (System.Windows.Application.Current is App app)
-            app.ShowSettings(this);
-    }
+    private void OnSettingsClick(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke(this, null);
 
-    private void OnAboutClick(object sender, RoutedEventArgs e)
-    {
-        if (System.Windows.Application.Current is App app)
-            app.ShowAbout(this);
-    }
+    private void OnStoresClick(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke(this, "stores");
+
+    private void OnAboutClick(object sender, RoutedEventArgs e) => AboutRequested?.Invoke(this, EventArgs.Empty);
 }

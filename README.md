@@ -6,27 +6,36 @@ can see what is worth grabbing without opening a store.
 
 ## Status
 
-- Version 0.3.0, tagged 2026-08-30. See the [releases](https://github.com/lukr-99/GameScout/releases).
-- The solution builds with 0 warnings and 0 errors. The 57 tests in `tests/GameScout.Core.Tests`
-  pass (checked 2026-11-26).
-- Not yet checked on a real display: the visual layout, tray behavior, and the themed title bar.
-  See [HANDOFF.md](HANDOFF.md) for the open checks.
+- Version 0.4.0 in development on this branch; 0.3.0 is the latest release. See the
+  [releases](https://github.com/lukr-99/GameScout/releases).
+- Built on dotnetlib 0.4.1 (`DotNetLib.Tray`, `DotNetLib.Core`) and the current CodePrint baseline.
+- The solution builds with 0 warnings. `tests/GameScout.Core.Tests` (108 tests) passes; the
+  Windows-only `tests/GameScout.App.Tests` runs in CI on Windows.
+- Not yet checked on a real display: the new tray kit UI and settings page. See
+  [HANDOFF.md](HANDOFF.md).
 
 ## Features
 
-- **Free now tab:** games that are free to keep right now, plus a section for upcoming free games.
+- **Free now tab:** paid games that are free to keep right now, including store sales at 100% off,
+  plus upcoming free games.
 - **On sale tab:** popular discounted games with cover art, the sale price, the normal price, and
-  the discount.
-- **Tray app:** a balloon summary on start. Closing the window hides it to the tray.
-- **Run at Windows startup:** a toggle for the current user. It needs no admin rights.
-- **Light and dark themes:** you can switch at runtime. The Windows 11 title bar follows the theme.
-- **Quality filter:** free games below a minimum price are hidden. You can change the minimum in
-  Settings.
-- **Saved settings:** the Epic locale, the country, and the minimum price are stored in
-  `%LOCALAPPDATA%\GameScout\settings.json`.
-- **Update check:** on start, the app checks GitHub Releases and offers a newer installer from the
-  tray.
-- **About page:** version, author, feedback links, and credits.
+  the discount. Nothing priced at $0 shows here.
+- **Store filter:** turn stores on or off in Settings > Stores (or the Stores button). Both tabs
+  follow at once.
+- **Key giveaways:** keys handed out by other sites (for example Alienware Arena keys for Steam) are
+  hidden by default, because the game still costs money in the store. Turn them on in Settings and
+  they show with a "key from another site" tag.
+- **Watchlist:** add game names in Settings. When a matching game is free or on sale, it gets a
+  Watchlist tag, moves to the top, and the tray shows a notification. The app scans again every
+  4 hours while it runs.
+- **Updates that install:** the app checks GitHub Releases on start. Install update (tray menu or
+  Settings > Updates) downloads the installer, checks its SHA-256, runs it and restarts GameScout.
+- **Settings page:** one scrolling page with no Save button: Appearance, Stores, Free games,
+  Watchlist, Region, Startup, Your data, Updates, About. Changes apply at once.
+- **Tray app:** one instance per user; a second launch opens the running one. Closing the window
+  hides it to the tray.
+- **Themes:** System, Light and Dark, including the Windows 11 title bar, with no restart.
+- **Run at Windows startup:** a per-user toggle. It needs no admin rights.
 - Click a game to open its store or claim page in your browser.
 
 ## Requirements
@@ -46,7 +55,10 @@ dotnet build GameScout.slnx -c Release
 dotnet run --project src/GameScout.App
 ```
 
-To start hidden in the tray, the way the startup entry does, add `--tray`:
+Restore needs a token for dotnetlib's private package feed: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+To start hidden in the tray, the way the startup entry does, add `--tray`. To use a scratch settings
+file instead of your real one, add `--settings <path>`:
 
 ```powershell
 dotnet run --project src/GameScout.App -- --tray
@@ -68,32 +80,36 @@ The app reads three public sources. None needs an API key.
 | Source | Used for |
 | --- | --- |
 | Epic Games Store promotions feed | Epic's weekly free games. This is the main source for Epic. |
-| GamerPower giveaways API | Paid games given away free on other stores. Epic is left out to avoid duplicates. |
-| CheapShark deals API | Discounted games with images and prices from many stores. |
+| GamerPower giveaways API | Paid games given away free on other stores, and key giveaways. Epic is left out to avoid duplicates. |
+| CheapShark deals API | Discounted games with images and prices, and games any store sells for $0. |
 
 The app sends a descriptive `User-Agent` header, which CheapShark asks for.
 
 ## Architecture
 
-The app has three projects. `src/GameScout.Core` holds the models, sources, and aggregation, and has
-no WPF dependency. `src/GameScout.App` holds the WPF UI, the tray, and the composition root.
-`tests/GameScout.Core.Tests` holds the unit tests, which do not use the network.
+`src/GameScout.Core` holds the models, sources, filtering, watchlist, settings and the update flow,
+with no WPF dependency. `src/GameScout.App` holds the WPF UI on `DotNetLib.Tray`, the tray shell and
+the composition root. `tests/GameScout.Core.Tests` has the unit tests (no network);
+`tests/GameScout.App.Tests` opens the windows on Windows.
 
-The dependency direction is App to Core. See [STRUCTURE.md](STRUCTURE.md) for the full layout and
-[RULES.md](RULES.md) for the coding rules.
+See [ARCHITECTURE.md](ARCHITECTURE.md), [STRUCTURE.md](STRUCTURE.md) and [RULES.md](RULES.md).
 
 ## Data safety
 
 - The app only reads the public sources above. Clicking a game opens its page in your browser.
-- Settings are saved under `%LOCALAPPDATA%\GameScout\`. The log is `scout.log` in the same folder.
+- Settings are saved under `%LOCALAPPDATA%\GameScout\`. The log is `scout.log` in the same folder,
+  and update downloads go to `updates\` there. Updating or reinstalling keeps the settings.
 - Startup registration writes to the current user's registry hive (`HKCU`) only.
 
 ## Delivery
 
-Pushing a tag such as `v0.3.0` starts the release workflow in `.github/workflows/release.yml`. It runs
-the tests, publishes a self-contained Windows build, builds the Inno Setup installer, and creates a
-GitHub Release with the installer attached. The steps are in [docs/RELEASING.md](docs/RELEASING.md).
+Pushing a tag such as `v0.4.0` starts the release workflow in `.github/workflows/release.yml`. It runs
+the tests, publishes a self-contained Windows build, builds the Inno Setup installer and its
+`.sha256`, and creates a GitHub Release with both attached. The steps are in
+[docs/RELEASING.md](docs/RELEASING.md). Versions 0.2.0 and 0.3.0 cannot install updates themselves,
+so install 0.4.0 once by hand.
 
 ## License
 
-No LICENSE file is in this repository yet, so no reuse terms are granted.
+[PolyForm Noncommercial License 1.0.0](LICENSE.md): free to use, change and share for any
+noncommercial purpose. Required Notice: Copyright 2026 Lukáš Krejčí.

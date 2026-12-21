@@ -1,3 +1,4 @@
+using DotNetLib.Core.Updating;
 using GameScout.Core.Abstractions;
 using GameScout.Core.Aggregation;
 using GameScout.Core.Sources.CheapShark;
@@ -20,7 +21,7 @@ public static class ServiceCollectionExtensions
     /// <see cref="IHttpTextClient"/> to be registered by the caller.
     /// </summary>
     /// <param name="services">The service collection.</param>
-    /// <param name="configure">Optional callback to adjust locale/country.</param>
+    /// <param name="configure">Optional callback to set the starting locale/country.</param>
     /// <returns>The same collection, for chaining.</returns>
     public static IServiceCollection AddGameScoutCore(
         this IServiceCollection services,
@@ -35,9 +36,11 @@ public static class ServiceCollectionExtensions
 
         // Free-game giveaway sources.
         services.AddSingleton<IGiveawaySource>(sp =>
-            new EpicFreeGamesSource(sp.GetRequiredService<IHttpTextClient>(), options.Locale, options.Country));
+            new EpicFreeGamesSource(sp.GetRequiredService<IHttpTextClient>(), options));
         services.AddSingleton<IGiveawaySource>(sp =>
             new GamerPowerSource(sp.GetRequiredService<IHttpTextClient>()));
+        services.AddSingleton<IGiveawaySource>(sp =>
+            new CheapSharkFreeGamesSource(sp.GetRequiredService<IHttpTextClient>()));
 
         // On-sale deal sources.
         services.AddSingleton<IDealSource>(sp =>
@@ -46,15 +49,41 @@ public static class ServiceCollectionExtensions
         // Aggregators (deps resolved from the registrations above).
         services.AddSingleton(sp => new GiveawayAggregator(
             sp.GetServices<IGiveawaySource>(),
-            sp.GetRequiredService<TimeProvider>(),
-            options.MinimumWorth));
+            sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<DealAggregator>();
 
-        // Update checking (GitHub releases).
-        services.AddSingleton<IReleaseSource>(sp =>
-            new GitHubReleaseSource(sp.GetRequiredService<IHttpTextClient>()));
-        services.AddSingleton<UpdateChecker>();
+        return services;
+    }
 
+    /// <summary>
+    /// Registers self-update: dotnetlib's <see cref="UpdateService"/> over GameScout's GitHub
+    /// releases, and the <see cref="UpdateInstaller"/> that verifies and starts the installer. The
+    /// host registers an <see cref="IInstallerLauncher"/> and an <see cref="IHttpTextClient"/>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="currentVersion">The running version as "X.Y.Z".</param>
+    /// <param name="downloadHttp">A client with a timeout long enough for the installer download.</param>
+    /// <param name="downloadDirectory">The private folder the installer is downloaded to.</param>
+    /// <returns>The same collection, for chaining.</returns>
+    public static IServiceCollection AddGameScoutUpdates(
+        this IServiceCollection services,
+        string currentVersion,
+        HttpClient downloadHttp,
+        string downloadDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(currentVersion);
+        ArgumentNullException.ThrowIfNull(downloadHttp);
+        ArgumentException.ThrowIfNullOrWhiteSpace(downloadDirectory);
+
+        services.AddSingleton<IReleaseSource>(_ => new GitHubReleaseSource(
+            downloadHttp, GameScoutReleases.Owner, GameScoutReleases.Repository, GameScoutReleases.IsInstallerAsset));
+        services.AddSingleton(sp => new UpdateService(sp.GetRequiredService<IReleaseSource>(), currentVersion, downloadHttp));
+        services.AddSingleton(sp => new UpdateInstaller(
+            sp.GetRequiredService<UpdateService>(),
+            sp.GetRequiredService<IHttpTextClient>(),
+            sp.GetRequiredService<IInstallerLauncher>(),
+            downloadDirectory));
         return services;
     }
 }

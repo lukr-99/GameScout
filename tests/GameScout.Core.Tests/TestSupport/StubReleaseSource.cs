@@ -1,8 +1,8 @@
-using GameScout.Core.Updating;
+using DotNetLib.Core.Updating;
 
 namespace GameScout.Core.Tests.TestSupport;
 
-/// <summary>A deterministic <see cref="IReleaseSource"/> for update-checker tests.</summary>
+/// <summary>A deterministic dotnetlib <see cref="IReleaseSource"/> for update tests.</summary>
 internal sealed class StubReleaseSource : IReleaseSource
 {
     private readonly ReleaseInfo? _release;

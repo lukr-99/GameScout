@@ -4,8 +4,6 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <!-- WinForms is enabled only for the tray NotifyIcon; all UI is WPF. -->
-    <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>GameScout</AssemblyName>
     <RootNamespace>GameScout.App</RootNamespace>
     <ApplicationIcon>Assets\gamescout.ico</ApplicationIcon>
@@ -17,6 +15,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Tray icon, menu, theming, dialogs, single instance and the settings page kit (dotnetlib,
+         see nuget.config). Brings H.NotifyIcon and WPF UI along. -->
+    <PackageReference Include="DotNetLib.Tray" Version="0.4.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
   </ItemGroup>
 
