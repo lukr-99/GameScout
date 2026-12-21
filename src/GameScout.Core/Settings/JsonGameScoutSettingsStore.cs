@@ -25,8 +25,10 @@ public sealed class JsonGameScoutSettingsStore
     public string FilePath => _filePath;
 
     /// <summary>
-    /// Loads valid settings, falling back to <see cref="GameScoutSettings.Default"/> when the file
-    /// is missing, unreadable, malformed, or contains invalid values.
+    /// Loads valid settings. A missing, unreadable or malformed file gives
+    /// <see cref="GameScoutSettings.Default"/>; a readable file with a bad field keeps its other
+    /// fields (see <see cref="GameScoutSettings.Sanitize"/>). An older format loads with the defaults
+    /// for the fields it lacks.
     /// </summary>
     public GameScoutSettings Load()
     {
@@ -37,14 +39,7 @@ public sealed class JsonGameScoutSettingsStore
 
             string json = File.ReadAllText(_filePath);
             GameScoutSettings? persisted = JsonSerializer.Deserialize<GameScoutSettings>(json, SerializerOptions);
-            return persisted is not null && GameScoutSettings.TryCreate(
-                persisted.Locale,
-                persisted.Country,
-                persisted.MinimumWorth,
-                out GameScoutSettings? normalized,
-                out _)
-                ? normalized with { Theme = GameScoutSettings.NormalizeTheme(persisted.Theme) }
-                : GameScoutSettings.Default;
+            return persisted is null ? GameScoutSettings.Default : GameScoutSettings.Sanitize(persisted);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -54,6 +49,7 @@ public sealed class JsonGameScoutSettingsStore
 
     /// <summary>Saves valid settings, replacing any existing file atomically.</summary>
     /// <param name="settings">Settings to persist.</param>
+    /// <exception cref="ArgumentException">The region or worth fields are invalid.</exception>
     public void Save(GameScoutSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -61,7 +57,7 @@ public sealed class JsonGameScoutSettingsStore
             settings.Locale,
             settings.Country,
             settings.MinimumWorth,
-            out GameScoutSettings? normalized,
+            out _,
             out string? error))
         {
             throw new ArgumentException(error, nameof(settings));
@@ -72,9 +68,7 @@ public sealed class JsonGameScoutSettingsStore
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
 
-        // TryCreate validates only the region/worth fields; carry the theme through untouched
-        // (normalized to a known value) so saving never silently drops the persisted theme.
-        GameScoutSettings toPersist = normalized with { Theme = GameScoutSettings.NormalizeTheme(settings.Theme) };
+        GameScoutSettings toPersist = GameScoutSettings.Sanitize(settings);
 
         string temporaryPath = fullPath + ".tmp";
         try

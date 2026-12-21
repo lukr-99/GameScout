@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using GameScout.App.Services;
 using GameScout.Core.Aggregation;
+using GameScout.Core.Filtering;
 using GameScout.Core.Games;
 using GameScout.Core.Mvvm;
 
@@ -10,11 +11,13 @@ namespace GameScout.App.ViewModels;
 public sealed class FreeGamesViewModel : ScannerViewModel
 {
     private readonly GiveawayAggregator _aggregator;
+    private readonly SettingsService _settings;
 
     /// <summary>Initializes a new <see cref="FreeGamesViewModel"/>.</summary>
-    public FreeGamesViewModel(GiveawayAggregator aggregator)
+    public FreeGamesViewModel(GiveawayAggregator aggregator, SettingsService settings)
     {
         _aggregator = aggregator ?? throw new ArgumentNullException(nameof(aggregator));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         OpenCommand = new RelayCommand(p => UrlOpener.Open((p as FreeGame)?.Url));
     }
 
@@ -38,8 +41,9 @@ public sealed class FreeGamesViewModel : ScannerViewModel
     {
         FreeGameReport report = await _aggregator.ScanAsync(cancellationToken).ConfigureAwait(true);
 
-        Replace(CurrentlyFree, report.CurrentlyFree);
-        Replace(Upcoming, report.Upcoming);
+        OfferFilter filter = OfferFilter.From(_settings.Current);
+        Replace(CurrentlyFree, report.CurrentlyFree.Where(filter.Allows));
+        Replace(Upcoming, report.Upcoming.Where(filter.Allows));
         ScanCompleted?.Invoke(report);
 
         int free = CurrentlyFree.Count;

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using GameScout.Core.Abstractions;
+using GameScout.Core.DependencyInjection;
 using GameScout.Core.Games;
 
 namespace GameScout.Core.Sources.Epic;
@@ -29,23 +30,21 @@ public sealed class EpicFreeGamesSource : IGiveawaySource
     };
 
     private readonly IHttpTextClient _http;
-    private readonly string _endpoint;
-    private readonly string _locale;
+    private readonly GameScoutOptions _options;
+    private readonly string? _endpointOverride;
 
     /// <summary>Initializes a new <see cref="EpicFreeGamesSource"/>.</summary>
     /// <param name="http">Transport used to fetch the feed.</param>
-    /// <param name="locale">Locale for the query and store links (e.g. "en-US", "de-DE").</param>
-    /// <param name="country">Country code scoping the promotions query (e.g. "US", "DE").</param>
-    /// <param name="endpointOverride">Full feed URL override; when set, <paramref name="country"/> is ignored.</param>
+    /// <param name="options">The region, read at every scan; the defaults when null.</param>
+    /// <param name="endpointOverride">Full feed URL override; when set, the country is ignored.</param>
     public EpicFreeGamesSource(
         IHttpTextClient http,
-        string locale = DefaultLocale,
-        string country = DefaultCountry,
+        GameScoutOptions? options = null,
         string? endpointOverride = null)
     {
         _http = http ?? throw new ArgumentNullException(nameof(http));
-        _locale = string.IsNullOrWhiteSpace(locale) ? DefaultLocale : locale;
-        _endpoint = endpointOverride ?? BuildEndpoint(_locale, country);
+        _options = options ?? new GameScoutOptions();
+        _endpointOverride = endpointOverride;
     }
 
     /// <inheritdoc/>
@@ -67,8 +66,10 @@ public sealed class EpicFreeGamesSource : IGiveawaySource
     /// <inheritdoc/>
     public async Task<IReadOnlyList<FreeGame>> GetFreeGamesAsync(CancellationToken cancellationToken = default)
     {
-        string json = await _http.GetStringAsync(_endpoint, cancellationToken).ConfigureAwait(false);
-        return Parse(json, _locale);
+        string locale = string.IsNullOrWhiteSpace(_options.Locale) ? DefaultLocale : _options.Locale;
+        string endpoint = _endpointOverride ?? BuildEndpoint(locale, _options.Country);
+        string json = await _http.GetStringAsync(endpoint, cancellationToken).ConfigureAwait(false);
+        return Parse(json, locale);
     }
 
     /// <summary>

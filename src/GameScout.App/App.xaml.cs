@@ -128,7 +128,6 @@ public partial class App : Application, IDisposable
         {
             options.Locale = settingsService.Current.Locale;
             options.Country = settingsService.Current.Country;
-            options.MinimumWorth = settingsService.Current.MinimumWorth;
         });
 
         services.AddSingleton(_ => new ThemeManager(this));

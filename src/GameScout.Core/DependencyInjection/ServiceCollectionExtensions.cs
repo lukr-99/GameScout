@@ -20,7 +20,7 @@ public static class ServiceCollectionExtensions
     /// <see cref="IHttpTextClient"/> to be registered by the caller.
     /// </summary>
     /// <param name="services">The service collection.</param>
-    /// <param name="configure">Optional callback to adjust locale/country.</param>
+    /// <param name="configure">Optional callback to set the starting locale/country.</param>
     /// <returns>The same collection, for chaining.</returns>
     public static IServiceCollection AddGameScoutCore(
         this IServiceCollection services,
@@ -35,7 +35,7 @@ public static class ServiceCollectionExtensions
 
         // Free-game giveaway sources.
         services.AddSingleton<IGiveawaySource>(sp =>
-            new EpicFreeGamesSource(sp.GetRequiredService<IHttpTextClient>(), options.Locale, options.Country));
+            new EpicFreeGamesSource(sp.GetRequiredService<IHttpTextClient>(), options));
         services.AddSingleton<IGiveawaySource>(sp =>
             new GamerPowerSource(sp.GetRequiredService<IHttpTextClient>()));
         services.AddSingleton<IGiveawaySource>(sp =>
@@ -48,8 +48,7 @@ public static class ServiceCollectionExtensions
         // Aggregators (deps resolved from the registrations above).
         services.AddSingleton(sp => new GiveawayAggregator(
             sp.GetServices<IGiveawaySource>(),
-            sp.GetRequiredService<TimeProvider>(),
-            options.MinimumWorth));
+            sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<DealAggregator>();
 
         // Update checking (GitHub releases).

@@ -90,7 +90,12 @@ public sealed class SettingsViewModel : ObservableObject
 
         // TryCreate resets Theme to its default; carry the currently-persisted theme forward so
         // saving region settings never reverts the user's chosen appearance.
-        settings = settings with { Theme = _settingsService.Current.Theme };
+        settings = _settingsService.Current with
+        {
+            Locale = settings.Locale,
+            Country = settings.Country,
+            MinimumWorth = settings.MinimumWorth,
+        };
 
         try
         {

@@ -85,15 +85,16 @@ public sealed class GameScoutSettingsTests
     }
 
     [Fact]
-    public void DefaultTheme_IsLight()
-        => Assert.Equal(GameScoutSettings.ThemeLight, GameScoutSettings.Default.Theme);
+    public void DefaultTheme_IsSystem()
+        => Assert.Equal(GameScoutSettings.ThemeSystem, GameScoutSettings.Default.Theme);
 
     [Theory]
     [InlineData("dark", "Dark")]
     [InlineData(" DARK ", "Dark")]
     [InlineData("light", "Light")]
-    [InlineData("nonsense", "Light")]
-    [InlineData(null, "Light")]
+    [InlineData("system", "System")]
+    [InlineData("nonsense", "System")]
+    [InlineData(null, "System")]
     public void NormalizeTheme_MapsToKnownValue(string? input, string expected)
         => Assert.Equal(expected, GameScoutSettings.NormalizeTheme(input));
 
@@ -113,4 +114,84 @@ public sealed class GameScoutSettingsTests
             File.Delete(filePath);
         }
     }
+
+    [Fact]
+    public void Load_VersionOneFile_KeepsValuesAndDefaultsNewFields()
+    {
+        string filePath = Path.Combine(Path.GetTempPath(), $"GameScout-settings-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(filePath, """
+                { "locale": "cs-CZ", "country": "CZ", "minimumWorth": 5, "theme": "Dark" }
+                """);
+
+            GameScoutSettings loaded = new JsonGameScoutSettingsStore(filePath).Load();
+
+            Assert.Equal("cs-CZ", loaded.Locale);
+            Assert.Equal(GameScoutSettings.ThemeDark, loaded.Theme);
+            Assert.Equal(GameScoutSettings.CurrentSchemaVersion, loaded.SchemaVersion);
+            Assert.Empty(loaded.HiddenStores);
+            Assert.False(loaded.IncludeKeyGiveaways);
+            Assert.True(loaded.CheckForUpdates);
+        }
+        finally
+        {
+            File.Delete(filePath);
+        }
+    }
+
+    [Fact]
+    public void Load_BadLocale_KeepsTheOtherFields()
+    {
+        string filePath = Path.Combine(Path.GetTempPath(), $"GameScout-settings-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(filePath, """
+                { "locale": "nope!", "country": "DE", "minimumWorth": 1, "theme": "Dark", "hiddenStores": ["Itch"] }
+                """);
+
+            GameScoutSettings loaded = new JsonGameScoutSettingsStore(filePath).Load();
+
+            Assert.Equal(GameScoutSettings.Default.Locale, loaded.Locale);
+            Assert.Equal("DE", loaded.Country);
+            Assert.Equal(GameScoutSettings.ThemeDark, loaded.Theme);
+            Assert.Equal(["Itch"], loaded.HiddenStores);
+        }
+        finally
+        {
+            File.Delete(filePath);
+        }
+    }
+
+    [Fact]
+    public void Save_ThenLoad_RoundTripsFiltersAndUpdateChoice()
+    {
+        string filePath = Path.Combine(Path.GetTempPath(), $"GameScout-settings-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new JsonGameScoutSettingsStore(filePath);
+            store.Save(GameScoutSettings.Default with
+            {
+                HiddenStores = ["Itch", "IndieGala"],
+                IncludeKeyGiveaways = true,
+                CheckForUpdates = false,
+            });
+
+            GameScoutSettings loaded = store.Load();
+
+            Assert.Equal(["Itch", "IndieGala"], loaded.HiddenStores);
+            Assert.True(loaded.IncludeKeyGiveaways);
+            Assert.False(loaded.CheckForUpdates);
+        }
+        finally
+        {
+            File.Delete(filePath);
+        }
+    }
+
+    [Fact]
+    public void NormalizeStores_DropsUnknownAndDuplicates()
+        => Assert.Equal(
+            ["Steam", "Epic"],
+            GameScoutSettings.NormalizeStores(["steam", "Epic", "Steam", "NotAStore", null]));
 }
