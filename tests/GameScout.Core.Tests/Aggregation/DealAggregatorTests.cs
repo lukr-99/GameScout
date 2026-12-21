@@ -45,6 +45,21 @@ public sealed class DealAggregatorTests
     }
 
     [Fact]
+    public async Task ScanAsync_ZeroPriceDeal_IsLeftOutOfOnSale()
+    {
+        var source = StubDealSource.Returning(
+            "CheapShark",
+            new GameDeal("Graveyard Keeper", GameStore.Epic, "$0.00", "$19.99", 100, SaleAmount: 0m),
+            Deal("Paid", GameStore.Steam, 50));
+
+        var aggregator = new DealAggregator([source], Clock);
+        DealReport report = await aggregator.ScanAsync();
+
+        GameDeal only = Assert.Single(report.Deals);
+        Assert.Equal("Paid", only.Title);
+    }
+
+    [Fact]
     public async Task ScanAsync_FailingSource_RecordsError()
     {
         var aggregator = new DealAggregator([StubDealSource.Failing("CheapShark")], Clock);

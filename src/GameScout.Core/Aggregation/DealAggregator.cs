@@ -66,10 +66,11 @@ public sealed class DealAggregator
     private static IReadOnlyList<GameDeal> Normalize(IEnumerable<GameDeal> deals)
     {
         // Sources return one row per storefront; collapse to one entry per title, keeping the
-        // deepest discount so the same game doesn't flood the list.
+        // deepest discount so the same game doesn't flood the list. A deal for $0 is a giveaway:
+        // CheapSharkFreeGamesSource lists it under "Free now", so it never shows as "on sale".
         HashSet<string> seen = [];
         List<GameDeal> deduped = [];
-        foreach (GameDeal deal in deals.OrderByDescending(d => d.DiscountPercent))
+        foreach (GameDeal deal in deals.Where(d => !d.IsFree).OrderByDescending(d => d.DiscountPercent))
         {
             if (seen.Add(deal.Title.Trim().ToLowerInvariant()))
                 deduped.Add(deal);

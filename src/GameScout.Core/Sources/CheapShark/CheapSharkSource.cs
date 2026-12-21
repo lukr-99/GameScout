@@ -63,7 +63,8 @@ public sealed class CheapSharkSource : IDealSource
                 DiscountPercent: ParsePercent(entry.Savings),
                 Url: entry.DealId is { Length: > 0 } id ? RedirectBaseUrl + id : null,
                 ImageUrl: ImageFor(entry),
-                SaleAmount: ParseAmount(entry.SalePrice)));
+                SaleAmount: ParseAmount(entry.SalePrice),
+                NormalAmount: ParseAmount(entry.NormalPrice)));
         }
 
         return deals;

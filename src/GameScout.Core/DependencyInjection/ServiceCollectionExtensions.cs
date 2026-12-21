@@ -38,6 +38,8 @@ public static class ServiceCollectionExtensions
             new EpicFreeGamesSource(sp.GetRequiredService<IHttpTextClient>(), options.Locale, options.Country));
         services.AddSingleton<IGiveawaySource>(sp =>
             new GamerPowerSource(sp.GetRequiredService<IHttpTextClient>()));
+        services.AddSingleton<IGiveawaySource>(sp =>
+            new CheapSharkFreeGamesSource(sp.GetRequiredService<IHttpTextClient>()));
 
         // On-sale deal sources.
         services.AddSingleton<IDealSource>(sp =>
