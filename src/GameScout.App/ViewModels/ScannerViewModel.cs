@@ -1,4 +1,4 @@
-using GameScout.Core.Mvvm;
+using DotNetLib.Core.Mvvm;
 
 namespace GameScout.App.ViewModels;
 
@@ -63,6 +63,14 @@ public abstract class ScannerViewModel : ObservableObject
     {
         get => _lastUpdatedText;
         private set => SetProperty(ref _lastUpdatedText, value);
+    }
+
+    /// <summary>Replaces the status line outside a scan, for example after a filter change.</summary>
+    /// <param name="text">The new status.</param>
+    protected void SetStatus(string text)
+    {
+        if (!IsBusy)
+            StatusText = text;
     }
 
     /// <summary>The status shown while a scan runs.</summary>

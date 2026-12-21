@@ -4,7 +4,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Color = System.Windows.Media.Color;
 
-namespace GameScout.App.Services;
+namespace GameScout.App.Theming;
 
 /// <summary>
 /// Tints the native Win11 title bar and window border to match the current theme, using DWM window
@@ -35,9 +35,9 @@ public sealed class WindowChromeThemer
         int darkFlag = isDark ? 1 : 0;
         _ = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref darkFlag, sizeof(int));
 
-        SetColor(hwnd, DwmwaCaptionColor, "Surface.Window");
-        SetColor(hwnd, DwmwaBorderColor, "Accent");
-        SetColor(hwnd, DwmwaTextColor, "Text.Primary");
+        SetColor(hwnd, DwmwaCaptionColor, DotNetLib.Tray.TrayThemeTokens.Background);
+        SetColor(hwnd, DwmwaBorderColor, DotNetLib.Tray.TrayThemeTokens.Border);
+        SetColor(hwnd, DwmwaTextColor, DotNetLib.Tray.TrayThemeTokens.TextPrimary);
     }
 
     private void SetColor(IntPtr hwnd, int attribute, string resourceKey)

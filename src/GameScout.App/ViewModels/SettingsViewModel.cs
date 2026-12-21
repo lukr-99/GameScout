@@ -1,125 +1,227 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using GameScout.App.Services;
-using GameScout.Core.Mvvm;
+using GameScout.Core.Filtering;
+using DotNetLib.Core.Mvvm;
 using GameScout.Core.Settings;
+using GameScout.Core.Updating;
 
 namespace GameScout.App.ViewModels;
 
-/// <summary>Editable settings state with validation and persistence.</summary>
+/// <summary>
+/// The settings page. Every change saves at once through <see cref="SettingsService"/>; there is no
+/// Save button. Text fields hand their checks to the page as <c>Validate</c> functions, so a bad
+/// value is never saved and the last good one stays in effect.
+/// </summary>
 public sealed class SettingsViewModel : ObservableObject
 {
-    private readonly SettingsService _settingsService;
+    private readonly SettingsService _settings;
     private readonly StartupRegistration _startup;
-    private string _locale;
-    private string _country;
-    private string _minimumWorthText;
+    private readonly UpdateCoordinator _updates;
     private bool _runAtStartup;
-    private string _errorText = string.Empty;
 
-    /// <summary>Initializes the editor from the current persisted settings.</summary>
-    /// <param name="settingsService">Settings owner used to load and save values.</param>
-    /// <param name="startup">Windows sign-in launch registration.</param>
-    public SettingsViewModel(SettingsService settingsService, StartupRegistration startup)
+    /// <summary>Initializes the page state from the current settings.</summary>
+    public SettingsViewModel(SettingsService settings, StartupRegistration startup, UpdateCoordinator updates)
     {
-        _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _startup = startup ?? throw new ArgumentNullException(nameof(startup));
-        GameScoutSettings current = settingsService.Current;
-        _locale = current.Locale;
-        _country = current.Country;
-        _minimumWorthText = current.MinimumWorth.ToString(CultureInfo.CurrentCulture);
+        _updates = updates ?? throw new ArgumentNullException(nameof(updates));
         _runAtStartup = startup.IsEnabled();
+
+        GameScoutSettings current = settings.Current;
+        Stores = [.. StoreCatalog.Options.Select(option => new StoreToggle(
+            option, !current.HiddenStores.Contains(option.Store.ToString()), OnStoreToggled))];
+        Watchlist = [.. current.Watchlist];
+
+        ValidateWorth = text => TryParseWorth(text, out _) ? null : "Enter an amount of 0 or more, such as 2.99.";
+        ValidateLocale = text => GameScoutSettings.TryNormalizeLocale(text, out _, out string? error) ? null : error;
+        ValidateCountry = text => GameScoutSettings.TryNormalizeCountry(text, out _, out string? error) ? null : error;
+
+        CheckCommand = new RelayCommand(_ => _ = _updates.CheckAsync(), _ => !_updates.IsBusy);
+        InstallCommand = new RelayCommand(_ => _ = _updates.InstallAsync(), _ => _updates.CanInstall);
+        OpenReleasesCommand = new RelayCommand(_ => UrlOpener.Open(GameScoutReleases.ReleasesPageUrl));
+        OpenDataFolderCommand = new RelayCommand(_ => UrlOpener.Open(DataFolder));
+
+        _updates.Changed += (_, _) => OnUpdatesChanged();
     }
 
-    /// <summary>Storefront locale, such as en-US or cs-CZ.</summary>
-    public string Locale
+    /// <summary>The theme choices, in the order the segmented row shows them.</summary>
+    public IReadOnlyList<string> ThemeOptions { get; } =
+        [GameScoutSettings.ThemeSystem, GameScoutSettings.ThemeLight, GameScoutSettings.ThemeDark];
+
+    /// <summary>System, Light or Dark.</summary>
+    public string Theme
     {
-        get => _locale;
-        set => SetProperty(ref _locale, value);
+        get => _settings.Current.Theme;
+        set => Save(s => s with { Theme = GameScoutSettings.NormalizeTheme(value) }, nameof(Theme));
     }
 
-    /// <summary>Two-letter storefront country code.</summary>
-    public string Country
+    /// <summary>One switch per store.</summary>
+    public IReadOnlyList<StoreToggle> Stores { get; }
+
+    /// <summary>Whether key giveaways from other sites are listed.</summary>
+    public bool IncludeKeyGiveaways
     {
-        get => _country;
-        set => SetProperty(ref _country, value);
+        get => _settings.Current.IncludeKeyGiveaways;
+        set => Save(s => s with { IncludeKeyGiveaways = value }, nameof(IncludeKeyGiveaways));
     }
 
-    /// <summary>Editable minimum-worth value in the user's number format.</summary>
+    /// <summary>The minimum worth in the user's number format.</summary>
     public string MinimumWorthText
     {
-        get => _minimumWorthText;
-        set => SetProperty(ref _minimumWorthText, value);
+        get => _settings.Current.MinimumWorth.ToString("0.##", CultureInfo.CurrentCulture);
+        set
+        {
+            if (TryParseWorth(value, out decimal worth))
+                Save(s => s with { MinimumWorth = worth }, nameof(MinimumWorthText));
+        }
     }
 
-    /// <summary>Whether GameScout should launch quietly to the tray at Windows sign-in.</summary>
+    /// <summary>Checks a minimum worth entry.</summary>
+    public Func<string, string?> ValidateWorth { get; }
+
+    /// <summary>The watched game names.</summary>
+    public ObservableCollection<string> Watchlist { get; }
+
+    /// <summary>The storefront locale, such as en-US.</summary>
+    public string Locale
+    {
+        get => _settings.Current.Locale;
+        set
+        {
+            if (GameScoutSettings.TryNormalizeLocale(value, out string? locale, out _))
+                Save(s => s with { Locale = locale }, nameof(Locale));
+        }
+    }
+
+    /// <summary>Checks a locale entry.</summary>
+    public Func<string, string?> ValidateLocale { get; }
+
+    /// <summary>The two-letter storefront country.</summary>
+    public string Country
+    {
+        get => _settings.Current.Country;
+        set
+        {
+            if (GameScoutSettings.TryNormalizeCountry(value, out string? country, out _))
+                Save(s => s with { Country = country }, nameof(Country));
+        }
+    }
+
+    /// <summary>Checks a country entry.</summary>
+    public Func<string, string?> ValidateCountry { get; }
+
+    /// <summary>Whether GameScout starts in the tray when the user signs in to Windows.</summary>
     public bool RunAtStartup
     {
         get => _runAtStartup;
-        set => SetProperty(ref _runAtStartup, value);
-    }
-
-    /// <summary>Validation or persistence error shown by the settings window.</summary>
-    public string ErrorText
-    {
-        get => _errorText;
-        private set => SetProperty(ref _errorText, value);
-    }
-
-    /// <summary>Validates and saves the current editor values.</summary>
-    /// <returns><see langword="true"/> when the settings were saved.</returns>
-    public bool Save()
-    {
-        ErrorText = string.Empty;
-        if (!TryParseMinimumWorth(MinimumWorthText, out decimal minimumWorth))
+        set
         {
-            ErrorText = "Minimum worth must be a number, such as 2.99.";
-            return false;
-        }
-
-        if (!GameScoutSettings.TryCreate(
-            Locale,
-            Country,
-            minimumWorth,
-            out GameScoutSettings? settings,
-            out string? error))
-        {
-            ErrorText = error;
-            return false;
-        }
-
-        // TryCreate resets Theme to its default; carry the currently-persisted theme forward so
-        // saving region settings never reverts the user's chosen appearance.
-        settings = _settingsService.Current with
-        {
-            Locale = settings.Locale,
-            Country = settings.Country,
-            MinimumWorth = settings.MinimumWorth,
-        };
-
-        try
-        {
-            _settingsService.Save(settings);
-            _startup.Set(RunAtStartup);
-            Locale = settings.Locale;
-            Country = settings.Country;
-            MinimumWorthText = settings.MinimumWorth.ToString(CultureInfo.CurrentCulture);
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            ErrorText = $"Could not save settings: {ex.Message}";
-            return false;
+            if (_runAtStartup == value)
+                return;
+            _startup.Set(value);
+            _runAtStartup = _startup.IsEnabled();
+            OnPropertyChanged();
         }
     }
 
-    private static bool TryParseMinimumWorth(string value, out decimal minimumWorth)
+    /// <summary>The folder with the settings, the log and update downloads.</summary>
+    public string DataFolder => Path.GetDirectoryName(_settings.FilePath) ?? string.Empty;
+
+    /// <summary>Opens <see cref="DataFolder"/> in Explorer.</summary>
+    public RelayCommand OpenDataFolderCommand { get; }
+
+    /// <summary>Whether the app checks for a new version when it starts.</summary>
+    public bool CheckForUpdates
     {
-        const NumberStyles styles = NumberStyles.AllowDecimalPoint |
-                                    NumberStyles.AllowLeadingSign |
-                                    NumberStyles.AllowLeadingWhite |
-                                    NumberStyles.AllowTrailingWhite;
-        return decimal.TryParse(value, styles, CultureInfo.CurrentCulture, out minimumWorth) ||
-               decimal.TryParse(value, styles, CultureInfo.InvariantCulture, out minimumWorth);
+        get => _settings.Current.CheckForUpdates;
+        set => Save(s => s with { CheckForUpdates = value }, nameof(CheckForUpdates));
+    }
+
+    /// <summary>The running version.</summary>
+    public string Version => _updates.IsDevBuild ? $"{AppInfo.Version} (dev build)" : AppInfo.Version;
+
+    /// <summary>Where the update check stands, with the time of the last check.</summary>
+    public string UpdateStatus => _updates.LastChecked is { } at && _updates.State != UpdateState.Checking
+        ? $"{_updates.StatusText} Checked {at.ToLocalTime():t}."
+        : _updates.StatusText;
+
+    /// <summary>Whether a check is running.</summary>
+    public bool IsChecking => _updates.State == UpdateState.Checking;
+
+    /// <summary>Whether an install is running.</summary>
+    public bool IsInstalling => _updates.State is UpdateState.Installing or UpdateState.Started;
+
+    /// <summary>Whether a newer version can be installed now.</summary>
+    public bool CanInstall => _updates.CanInstall || IsInstalling;
+
+    /// <summary>"Install 0.4.0".</summary>
+    public string InstallLabel => _updates.Available is { } release ? $"Install version {release.Version}" : "Install update";
+
+    /// <summary>Checks for a new version now.</summary>
+    public RelayCommand CheckCommand { get; }
+
+    /// <summary>Downloads, verifies and runs the installer; the app then exits.</summary>
+    public RelayCommand InstallCommand { get; }
+
+    /// <summary>Opens the release page, the manual update path.</summary>
+    public RelayCommand OpenReleasesCommand { get; }
+
+    /// <summary>Adds a name to the watchlist.</summary>
+    /// <param name="name">The name as typed.</param>
+    /// <returns>Null when added, or a message for the row.</returns>
+    public string? AddToWatchlist(string name)
+    {
+        string trimmed = name?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0)
+            return null;
+        if (Watchlist.Contains(trimmed, StringComparer.OrdinalIgnoreCase))
+            return $"\"{trimmed}\" is already on the list.";
+        if (Watchlist.Count >= GameScoutSettings.MaxWatchlistEntries)
+            return "The watchlist is full. Remove a game first.";
+
+        Watchlist.Add(trimmed);
+        return SaveWatchlist();
+    }
+
+    /// <summary>Removes a name from the watchlist.</summary>
+    /// <param name="name">The name to remove.</param>
+    public void RemoveFromWatchlist(string name)
+    {
+        if (Watchlist.Remove(name))
+            SaveWatchlist();
+    }
+
+    private string? SaveWatchlist() => _settings.Update(s => s with { Watchlist = [.. Watchlist] });
+
+    private void OnStoreToggled(StoreToggle toggle)
+        => _settings.Update(s => s with
+        {
+            HiddenStores = [.. Stores.Where(t => !t.IsOn).Select(t => t.Option.Store.ToString())],
+        });
+
+    private void Save(Func<GameScoutSettings, GameScoutSettings> change, string propertyName)
+    {
+        _settings.Update(change);
+        OnPropertyChanged(propertyName);
+    }
+
+    private void OnUpdatesChanged()
+    {
+        OnPropertyChanged(nameof(UpdateStatus));
+        OnPropertyChanged(nameof(IsChecking));
+        OnPropertyChanged(nameof(IsInstalling));
+        OnPropertyChanged(nameof(CanInstall));
+        OnPropertyChanged(nameof(InstallLabel));
+        CheckCommand.NotifyCanExecuteChanged();
+        InstallCommand.NotifyCanExecuteChanged();
+    }
+
+    private static bool TryParseWorth(string? value, out decimal worth)
+    {
+        const NumberStyles styles = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite;
+        return (decimal.TryParse(value, styles, CultureInfo.CurrentCulture, out worth) ||
+                decimal.TryParse(value, styles, CultureInfo.InvariantCulture, out worth)) && worth >= 0;
     }
 }

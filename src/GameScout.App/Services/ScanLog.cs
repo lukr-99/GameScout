@@ -15,13 +15,13 @@ public sealed class ScanLog
     private readonly string _path;
     private readonly object _gate = new();
 
-    /// <summary>Initializes a log at the default location, creating the folder if needed.</summary>
-    public ScanLog()
+    /// <summary>Initializes a log at <paramref name="path"/>, creating the folder if needed.</summary>
+    /// <param name="path">The log file, next to the settings file.</param>
+    public ScanLog(string path)
     {
-        string dir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "GameScout");
-        _path = Path.Combine(dir, "scout.log");
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        _path = Path.GetFullPath(path);
+        string dir = Path.GetDirectoryName(_path)!;
 
         try
         {
