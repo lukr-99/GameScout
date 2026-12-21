@@ -1,8 +1,8 @@
 name: Release
 
-# Cut a release by pushing a tag like v0.3.0. This publishes the app, builds the
-# installer, and attaches GameScoutSetup-<version>.exe to a GitHub Release — which is
-# exactly what the in-app update checker looks for.
+# Cut a release by pushing a tag like v0.4.0. This publishes the app, builds the installer, and
+# attaches GameScoutSetup-<version>.exe and its .sha256 to a GitHub Release. The in-app updater
+# finds the installer there and refuses to run it without a matching checksum.
 on:
   push:
     tags: ["v*"]
@@ -13,6 +13,10 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      # DotNetLib.* come from dotnetlib's private GitHub Packages feed (see nuget.config).
+      NuGetPackageSourceCredentials_dotnetlib: Username=lukr-99;Password=${{ secrets.DOTNETLIB_PACKAGES_TOKEN }}
     steps:
       - uses: actions/checkout@v7
 
@@ -43,8 +47,18 @@ jobs:
           choco install innosetup --no-progress -y
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.ver.outputs.version }} installer\GameScout.iss
 
+      - name: Write checksum
+        shell: pwsh
+        run: |
+          $setup = "installer/dist/GameScoutSetup-${{ steps.ver.outputs.version }}.exe"
+          $hash = (Get-FileHash -Algorithm SHA256 $setup).Hash.ToLowerInvariant()
+          # sha256sum format, no byte-order mark: "<hash>  <file name>".
+          [IO.File]::WriteAllText("$setup.sha256", "$hash  $(Split-Path $setup -Leaf)`n", [Text.UTF8Encoding]::new($false))
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          files: installer/dist/GameScoutSetup-${{ steps.ver.outputs.version }}.exe
+          files: |
+            installer/dist/GameScoutSetup-${{ steps.ver.outputs.version }}.exe
+            installer/dist/GameScoutSetup-${{ steps.ver.outputs.version }}.exe.sha256
           generate_release_notes: true

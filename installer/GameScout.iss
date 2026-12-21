@@ -10,6 +10,7 @@
 #define AppName "GameScout"
 #define AppPublisher "Lukas Rejci"
 #define AppExe "GameScout.exe"
+#define AppProcess "GameScout"
 #define AppUrl "https://github.com/lukr-99/GameScout"
 
 [Setup]
@@ -31,6 +32,11 @@ WizardStyle=modern
 ; Per-user install: no admin prompt, matches the app's HKCU startup registration.
 PrivilegesRequired=lowest
 ArchitecturesInstallIn64BitMode=x64compatible
+; Close a running GameScout before replacing its files. The app also exits on its own right after it
+; starts an update, so this is the safety net.
+CloseApplications=yes
+RestartApplications=no
+CloseApplicationsFilter={#AppExe}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -57,3 +63,13 @@ Type: dirifempty; Name: "{userprograms}\{#AppName}"
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Launch GameScout"; Flags: nowait postinstall skipifsilent
+; An in-app update runs Setup with /SILENT. The entry above skips silent runs, so this one starts
+; the updated app again; it never runs in an interactive install.
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: WizardSilent
+
+[UninstallRun]
+; CloseApplications only applies to Setup. The uninstaller closes nothing, so a running tray app
+; would keep its files open. Stop only the copy that runs from {app}, and wait for it to exit.
+; Inno Setup turns {{ into { in a parameter but leaves }} unchanged, so the script block closes
+; with a single }.
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""$p = @(Get-Process -Name '{#AppProcess}' -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -eq '{app}\{#AppExe}' }); $p | Stop-Process -Force; $p | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue"""; Flags: runhidden waituntilterminated; RunOnceId: "StopRunningApp"

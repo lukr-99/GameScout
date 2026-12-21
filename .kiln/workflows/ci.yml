@@ -9,6 +9,9 @@ name: CI
 on:
   workflow_dispatch:
 
+# Restore pulls DotNetLib.* from dotnetlib's private GitHub Packages feed (see nuget.config), so it
+# needs a read:packages token as credentials for the source named "dotnetlib". GitHub passes it
+# through NuGetPackageSourceCredentials_dotnetlib; give the Kiln container the same variable.
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"

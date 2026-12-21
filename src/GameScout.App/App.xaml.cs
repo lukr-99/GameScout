@@ -20,7 +20,7 @@ namespace GameScout.App;
 /// </summary>
 public partial class App : Application, IDisposable
 {
-    private const string UserAgent = "GameScout/0.2 (+https://github.com/lukr-99/GameScout)";
+    private static readonly string UserAgent = $"GameScout/{AppInfo.NumericVersion} (+https://github.com/lukr-99/GameScout)";
 
     private ServiceProvider? _services;
     private NotifyIcon? _tray;
@@ -28,7 +28,7 @@ public partial class App : Application, IDisposable
     private MainWindowViewModel? _viewModel;
     private ScanLog? _log;
     private ToolStripMenuItem? _updateMenuItem;
-    private ReleaseInfo? _pendingUpdate;
+    private UpdateCoordinator? _updates;
     private bool _exiting;
 
     /// <inheritdoc/>
@@ -71,37 +71,43 @@ public partial class App : Application, IDisposable
         if (_services is null)
             return;
 
-        try
-        {
-            Version current = typeof(App).Assembly.GetName().Version ?? new Version(0, 0);
-            UpdateChecker checker = _services.GetRequiredService<UpdateChecker>();
-            ReleaseInfo? update = await checker.CheckForUpdateAsync(current).ConfigureAwait(true);
-            if (update is not null)
-                OnUpdateAvailable(update);
-        }
-        catch (Exception ex)
-        {
-            _log?.Info($"update check failed: {ex.Message}");
-        }
+        _updates = _services.GetRequiredService<UpdateCoordinator>();
+        if (await _updates.CheckAsync().ConfigureAwait(true) is { } update)
+            OnUpdateAvailable(update.Version);
     }
 
-    private void OnUpdateAvailable(ReleaseInfo update)
+    private void OnUpdateAvailable(string version)
     {
-        _pendingUpdate = update;
-        _log?.Info($"update available: {update.TagName}");
+        _log?.Info($"update available: {version}");
 
-        if (_updateMenuItem is not null)
+        if (_updateMenuItem is not null && _updates?.MenuLabel is { } label)
         {
-            _updateMenuItem.Text = $"Download update {update.TagName}";
+            _updateMenuItem.Text = label;
             _updateMenuItem.Visible = true;
         }
 
         if (_tray is not null)
         {
-            _tray.BalloonTipTitle = $"Update available: {update.TagName}";
-            _tray.BalloonTipText = "Click the tray icon to download the latest GameScout.";
+            _tray.BalloonTipTitle = $"Update available: {version}";
+            _tray.BalloonTipText = "Open the tray menu and choose Install update.";
             _tray.ShowBalloonTip(6000);
         }
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        if (_updates is null)
+            return;
+
+        if (await _updates.InstallAsync().ConfigureAwait(true))
+        {
+            _log?.Info($"update installer started for {_updates.Available?.Version}; exiting");
+            ExitApp();
+            return;
+        }
+
+        _log?.Info($"update failed: {_updates.StatusText}");
+        UrlOpener.Open(GameScoutReleases.ReleasesPageUrl);
     }
 
     private ServiceProvider BuildServices()
@@ -129,6 +135,18 @@ public partial class App : Application, IDisposable
             options.Locale = settingsService.Current.Locale;
             options.Country = settingsService.Current.Country;
         });
+
+        string dataFolder = System.IO.Path.GetDirectoryName(settingsPath)!;
+        var updateHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+        updateHttp.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        services.AddSingleton(updateHttp);
+        services.AddSingleton<IInstallerLauncher, ProcessInstallerLauncher>();
+        services.AddGameScoutUpdates(AppInfo.NumericVersion, updateHttp, System.IO.Path.Combine(dataFolder, "updates"));
+        services.AddSingleton(sp => new UpdateCoordinator(
+            sp.GetRequiredService<DotNetLib.Core.Updating.UpdateService>(),
+            sp.GetRequiredService<UpdateInstaller>(),
+            TimeProvider.System,
+            AppInfo.IsPreRelease));
 
         services.AddSingleton(_ => new ThemeManager(this));
         services.AddSingleton<StartupRegistration>();
@@ -228,8 +246,8 @@ public partial class App : Application, IDisposable
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Open log folder", null, (_, _) => OpenLogFolder());
 
-        _updateMenuItem = new ToolStripMenuItem("Download update") { Visible = false };
-        _updateMenuItem.Click += (_, _) => UrlOpener.Open(_pendingUpdate?.DownloadUrl ?? _pendingUpdate?.HtmlUrl);
+        _updateMenuItem = new ToolStripMenuItem("Install update") { Visible = false };
+        _updateMenuItem.Click += (_, _) => _ = InstallUpdateAsync();
         menu.Items.Add(_updateMenuItem);
 
         menu.Items.Add(new ToolStripSeparator());

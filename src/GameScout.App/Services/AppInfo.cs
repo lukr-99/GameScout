@@ -18,6 +18,9 @@ public static class AppInfo
     /// <summary>Whether this is a pre-release build (its version carries a suffix such as -dev).</summary>
     public static bool IsPreRelease { get; } = Version.Contains('-', StringComparison.Ordinal);
 
+    /// <summary>The numeric "X.Y.Z" version the update check compares with release tags.</summary>
+    public static string NumericVersion { get; } = typeof(AppInfo).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+
     /// <summary>Product name with version, e.g. "GameScout 0.2.0" or "GameScout 0.2.0-dev".</summary>
     public static string TitleWithVersion { get; } = $"{ProductName} {Version}";
 
