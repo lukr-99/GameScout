@@ -2,16 +2,17 @@
 #   kiln run .kiln/workflows/ci.yml --repo .
 # GitHub runs this on windows-latest. Kiln uses a Linux container with EnableWindowsTargeting, so the
 # restore, format check and build of the whole solution (including the WPF app) run here.
-# Left out, still run by GitHub Actions: nothing. GameScout.Core.Tests targets plain net10.0 and is
-# the only test project.
+# Left out, still run by GitHub Actions: GameScout.App.Tests, which opens WPF windows and needs
+# Windows. It is built here but not run.
 name: CI
 
 on:
   workflow_dispatch:
 
-# Restore pulls DotNetLib.* from dotnetlib's private GitHub Packages feed (see nuget.config), so it
-# needs a read:packages token as credentials for the source named "dotnetlib". GitHub passes it
-# through NuGetPackageSourceCredentials_dotnetlib; give the Kiln container the same variable.
+# Restore pulls DotNetLib.* from dotnetlib's private GitHub Packages feed (see nuget.config), which
+# needs a read:packages token. Store it once in Kiln (the value is asked for, never typed on the
+# command line); global, so every app that uses dotnetlib shares it:
+#   kiln secret set DOTNETLIB_PACKAGES_TOKEN
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
@@ -23,6 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/dotnet/sdk:10.0
     timeout-minutes: 25
+    env:
+      # Same variable as the GitHub workflows: credentials for the nuget.config source "dotnetlib".
+      NuGetPackageSourceCredentials_dotnetlib: Username=lukr-99;Password=${{ secrets.DOTNETLIB_PACKAGES_TOKEN }}
     steps:
       - uses: actions/checkout@v7
 

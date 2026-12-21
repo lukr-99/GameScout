@@ -16,8 +16,11 @@ dotnet build GameScout.slnx -c Release
 dotnet test GameScout.slnx -c Release
 ```
 
-`tests/GameScout.App.Tests` opens real windows and runs only on Windows. On Linux (Kiln), run
+`tests/GameScout.App.Tests` opens real windows and runs only on Windows. On Linux, run
 `dotnet test tests/GameScout.Core.Tests/GameScout.Core.Tests.csproj -c Release`.
+
+On the owner's PC, run CI through Kiln first (`kiln run .kiln/workflows/ci.yml --repo .`). Its
+container needs the dotnetlib token once: `kiln secret set DOTNETLIB_PACKAGES_TOKEN`.
 
 Restore needs credentials for dotnetlib's package feed: see "Getting `dotnetlib` packages" in
 CodePrint's `docs/ui-and-shared-libraries.md`, or the root README of dotnetlib.
