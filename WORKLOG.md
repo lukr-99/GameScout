@@ -1,5 +1,31 @@
 # WORKLOG
 
+## 2026-12-21 - Session 6: updates that install, store filter, watchlist, dotnetlib tray kit
+- **Update fix:** 0.2/0.3 "Download update" only opened the installer link in the browser. Now
+  dotnetlib's `UpdateService` finds the release, `UpdateInstaller` downloads it to
+  `%LOCALAPPDATA%\GameScout\updates`, checks the release's `.sha256`, runs Setup with `/SILENT` and
+  the app exits; Setup restarts it (`[Run]` with `Check: WizardSilent`). The uninstaller now stops a
+  running GameScout. The release workflow publishes the `.sha256`.
+- **$0 deals:** `CheapSharkFreeGamesSource` lists store sales at 100% off under Free now;
+  `DealAggregator` leaves them out of On sale. Live: Epic's Graveyard Keeper, Courier of the Dead,
+  Bunnyhop and others moved.
+- **Key giveaways:** `FreeGame.Channel`; GamerPower entries that talk about keys are
+  `KeyGiveaway` (Dwarven Realms, Alienware Arena). Hidden by default, tagged when shown. Store is now
+  read from the title's "(Store)" part only (fixes "My Darkest Witch" as itch.io).
+- **Filters and settings format 2:** `OfferFilter` (stores, key giveaways, minimum worth) runs after a
+  scan, so changes show at once. Settings gain `schemaVersion`, System theme, `hiddenStores`,
+  `includeKeyGiveaways`, `checkForUpdates`, `watchlist`; a bad field falls back alone.
+- **Watchlist:** `WatchlistMatcher` (whole words, ignores case, accents, apostrophes, trademark
+  signs), tags and sorts matches first, one tray notification per new match per run, re-scan every
+  4 hours.
+- **dotnetlib 0.4.1 + CodePrint:** `DotNetLib.Tray` for tray icon, menu, theme, dialogs, single
+  instance and the settings page; `DotNetLib.Core` for MVVM and release discovery (local copies
+  removed). New `ARCHITECTURE.md`, `CONTRIBUTING.md`, `docs/pitfalls.md`, one type per file;
+  CodePrint's `validate_repository.py` passes. `nuget.config` + `DOTNETLIB_PACKAGES_TOKEN` in CI.
+- **Tests:** Core 108/108 on Linux. New `GameScout.App.Tests` (Windows only): every window opens in
+  light and dark on a plain Application, and the palettes meet WCAG AA. Not run here (no Windows).
+- Build: 0 warnings, 0 errors. Version 0.4.0 (not tagged).
+
 ## 2026-08-29 — Session 5: local install repair + persisted settings
 - Installed the verified `v0.1.0` release locally and diagnosed Windows failing to admit newly
   created Start Menu shortcuts into its cached app list. Added a root Desktop/Start shortcut and

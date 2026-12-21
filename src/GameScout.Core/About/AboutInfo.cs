@@ -51,6 +51,9 @@ public static class AboutInfo
     [
         new CreditEntry(".NET and WPF", "Runtime and user interface", "MIT, Microsoft"),
         new CreditEntry("Microsoft.Extensions.DependencyInjection", "Wires the app together", "MIT, Microsoft"),
+        new CreditEntry("WPF UI", "Light, dark and high contrast control styles", "MIT, lepoco"),
+        new CreditEntry("H.NotifyIcon", "The tray icon and its menu", "MIT, HavenDV"),
+        new CreditEntry("dotnetlib", "Tray kit, settings page and self-update", "Part of the author's own libraries"),
         new CreditEntry("Epic Games Store", "Free game promotions feed", "Public feed, content belongs to Epic Games"),
         new CreditEntry("GamerPower", "Free giveaways from other stores", "Public API, content belongs to GamerPower and the stores"),
         new CreditEntry("CheapShark", "Game sale prices and discounts", "Public API, content belongs to CheapShark and the stores"),

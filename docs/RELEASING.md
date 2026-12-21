@@ -4,7 +4,7 @@ GameScout ships as a per-user Windows installer, and the app checks GitHub Relea
 launch. Cutting a release is fully automated by tagging.
 
 > **Update discovery:** the repository is public, so the anonymous release API and asset downloads
-> the app relies on both work — installed builds discover new tags on launch with no embedded
+> the app relies on both work: installed builds discover new tags on launch with no embedded
 > credential. (While the repo was private these returned 404; keep the release repo public, or add
 > explicit user authentication, for discovery to keep working.)
 
