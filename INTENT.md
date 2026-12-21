@@ -21,5 +21,4 @@ one type per file.
 1. Add the `DOTNETLIB_PACKAGES_TOKEN` secret if missing, merge, and check CI on Windows.
 2. Visual check on Windows: main window, settings page, tray menu, light and dark.
 3. Tag v0.4.0, install it by hand once over 0.3.0, then confirm 0.4.x updates itself.
-4. Decide the license (CodePrint default is PolyForm Noncommercial 1.0.0).
-5. Optional: import a public Steam wishlist into the watchlist.
+4. Optional: import a public Steam wishlist into the watchlist.

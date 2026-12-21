@@ -1,4 +1,5 @@
-; Inno Setup script for GameScout.
+﻿; Inno Setup script for GameScout. Saved as UTF-8 with a byte-order mark: Inno Setup reads a file
+; without one as ANSI, which would garble the publisher name.
 ; Packages the published output (see docs/RELEASING.md) into GameScoutSetup-<version>.exe.
 ; Build with:  iscc /DAppVersion=0.3.0 installer\GameScout.iss
 ; Requires the app to be published first to: publish\  (self-contained win-x64).
@@ -8,7 +9,7 @@
 #endif
 
 #define AppName "GameScout"
-#define AppPublisher "Lukas Rejci"
+#define AppPublisher "Lukáš Krejčí"
 #define AppExe "GameScout.exe"
 #define AppProcess "GameScout"
 #define AppUrl "https://github.com/lukr-99/GameScout"

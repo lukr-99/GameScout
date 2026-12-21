@@ -7,8 +7,8 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <!-- Allow the Windows-targeted app project to be restored/built on Linux CI agents. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Authors>Lukas Rejci</Authors>
-    <Copyright>Copyright © Lukas Rejci</Copyright>
+    <Authors>Lukáš Krejčí</Authors>
+    <Copyright>Copyright © Lukáš Krejčí</Copyright>
     <VersionPrefix>0.4.0</VersionPrefix>
     <!-- Debug builds carry a -dev suffix so a locally-run test instance is unmistakable from an
          installed release (release CI overrides this with -p:Version=<tag>). AssemblyVersion stays

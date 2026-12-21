@@ -13,7 +13,6 @@ Actionable next slices. Check off as delivered.
 - [ ] Verify Run at startup, `--tray`, a second launch opening the running window, and Exit.
 
 ## Near term
-- [ ] Decide the license (CodePrint default: PolyForm Noncommercial 1.0.0) and update the About page.
 - [ ] Steam wishlist import: read a public profile's wishlist (app ids) and add the names to the
       watchlist.
 - [ ] Cover image cache and placeholders; friendlier offline state in the UI.
@@ -26,5 +25,6 @@ Actionable next slices. Check off as delivered.
 
 ## Done
 - [x] Live data pipeline, min-worth filter, update check, installer and release automation.
+- [x] 2026-12-21: PolyForm Noncommercial 1.0.0 license.
 - [x] 2026-12-21: updates install themselves, $0 deals under Free now, key giveaways marked, store
       filter, watchlist with notifications, settings page on DotNetLib.Tray, periodic re-scan.

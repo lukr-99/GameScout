@@ -111,4 +111,5 @@ so install 0.4.0 once by hand.
 
 ## License
 
-No LICENSE file is in this repository yet, so no reuse terms are granted.
+[PolyForm Noncommercial License 1.0.0](LICENSE.md): free to use, change and share for any
+noncommercial purpose. Required Notice: Copyright 2026 Lukáš Krejčí.

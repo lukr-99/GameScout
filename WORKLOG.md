@@ -24,7 +24,9 @@
   CodePrint's `validate_repository.py` passes. `nuget.config` + `DOTNETLIB_PACKAGES_TOKEN` in CI.
 - **Tests:** Core 108/108 on Linux. New `GameScout.App.Tests` (Windows only): every window opens in
   light and dark on a plain Application, and the palettes meet WCAG AA. Not run here (no Windows).
-- Build: 0 warnings, 0 errors. Version 0.4.0 (not tagged).
+- Build: 0 warnings, 0 errors. Version 0.4.0 (not tagged). Windows CI green (Core 108, App 5).
+- **License:** PolyForm Noncommercial 1.0.0 (`LICENSE.md`, owner's choice), shown on the About
+  page (not in the installer yet). Fixed the author name in the assembly metadata and the installer.
 
 ## 2026-08-29 — Session 5: local install repair + persisted settings
 - Installed the verified `v0.1.0` release locally and diagnosed Windows failing to admit newly

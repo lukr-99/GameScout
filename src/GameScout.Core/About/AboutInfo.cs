@@ -26,8 +26,8 @@ public static class AboutInfo
 
     /// <summary>Note about the licence of the GameScout source and binaries.</summary>
     public const string LicenseNote =
-        "GameScout is published on GitHub. No open-source licence file is included yet, "
-        + "so all rights stay with the author.";
+        "GameScout is licensed under the PolyForm Noncommercial License 1.0.0: free to use, change "
+        + "and share for any noncommercial purpose. The full terms are in LICENSE.md on GitHub.";
 
     /// <summary>Address of the author's Instagram profile.</summary>
     public const string InstagramUrl = "https://www.instagram.com/lukas9krejci/";
