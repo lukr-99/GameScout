@@ -7,7 +7,8 @@ namespace GameScout.Core.Settings;
 /// <summary>
 /// Persisted user preferences. Stored as JSON in <c>settings.json</c> (see
 /// <see cref="JsonGameScoutSettingsStore"/>). Format version 2 added <see cref="HiddenStores"/>,
-/// <see cref="IncludeKeyGiveaways"/>, <see cref="CheckForUpdates"/> and the System theme; a version 1
+/// <see cref="IncludeKeyGiveaways"/>, <see cref="CheckForUpdates"/>, <see cref="Watchlist"/> and the
+/// System theme; a version 1
 /// file (no <c>schemaVersion</c>) loads with the defaults for those fields.
 /// </summary>
 public sealed record GameScoutSettings
@@ -70,6 +71,27 @@ public sealed record GameScoutSettings
     /// <summary>Whether the app looks for a new version on its own when it starts.</summary>
     public bool CheckForUpdates { get; init; } = true;
 
+    /// <summary>
+    /// Game names the user waits for. When a matching game is free or on sale the app notifies.
+    /// </summary>
+    public IReadOnlyList<string> Watchlist { get; init; } = [];
+
+    /// <summary>The most names the watchlist keeps.</summary>
+    public const int MaxWatchlistEntries = 200;
+
+    /// <summary>Trims names, drops empty and repeated ones (ignoring case) and caps the list.</summary>
+    /// <param name="names">Candidate names.</param>
+    /// <returns>The cleaned list in the given order.</returns>
+    public static IReadOnlyList<string> NormalizeWatchlist(IEnumerable<string?>? names)
+        =>
+        [
+            .. (names ?? [])
+                .Select(name => name?.Trim() ?? string.Empty)
+                .Where(name => name.Length is > 0 and <= 120)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(MaxWatchlistEntries),
+        ];
+
     /// <summary>Normalizes an arbitrary theme string to a known value, defaulting to System.</summary>
     /// <param name="theme">Candidate theme name (case-insensitive).</param>
     /// <returns>One of the three canonical theme values.</returns>
@@ -124,6 +146,7 @@ public sealed record GameScoutSettings
             MinimumWorth = worth,
             Theme = NormalizeTheme(candidate.Theme),
             HiddenStores = NormalizeStores(candidate.HiddenStores),
+            Watchlist = NormalizeWatchlist(candidate.Watchlist),
         };
     }
 
