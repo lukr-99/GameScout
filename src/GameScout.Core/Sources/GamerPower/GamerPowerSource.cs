@@ -110,8 +110,9 @@ public sealed partial class GamerPowerSource : IGiveawaySource
     private static GameStore DetectStore(string? platforms, string title)
     {
         // The platforms list is the main signal; the "(Store)" part of the title fills the gaps,
-        // for example "(IndieGala)" on a "PC, DRM-Free" entry.
-        string haystack = $"{platforms} {title}";
+        // for example "(IndieGala)" on a "PC, DRM-Free" entry. Only that part of the title is read:
+        // the game's own name can hide a store's name ("My Darkest Witch" contains "itch").
+        string haystack = $"{platforms} {StoreHint(title)}";
         if (string.IsNullOrWhiteSpace(haystack))
             return GameStore.Unknown;
 
@@ -121,7 +122,7 @@ public sealed partial class GamerPowerSource : IGiveawaySource
         if (Has("Epic")) return GameStore.Epic;
         if (Has("GOG")) return GameStore.Gog;
         if (Has("Prime")) return GameStore.PrimeGaming;
-        if (Has("itch")) return GameStore.Itch;
+        if (Has("itch.io") || Has("itchio")) return GameStore.Itch;
         if (Has("Ubisoft") || Has("Uplay")) return GameStore.Ubisoft;
         if (Has("Origin") || Has("EA ")) return GameStore.Origin;
         if (Has("Fanatical")) return GameStore.Fanatical;
@@ -129,6 +130,13 @@ public sealed partial class GamerPowerSource : IGiveawaySource
         if (Has("Humble")) return GameStore.Humble;
         if (Has("Xbox") || Has("Microsoft")) return GameStore.Microsoft;
         return GameStore.Other;
+    }
+
+    private static string StoreHint(string title)
+    {
+        int open = title.LastIndexOf('(');
+        int close = title.LastIndexOf(')');
+        return open >= 0 && close > open ? title[(open + 1)..close] : string.Empty;
     }
 
     private static DateTimeOffset? ParseEndDate(string? endDate)

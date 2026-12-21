@@ -70,4 +70,16 @@ public sealed class GamerPowerAllPlatformsTests
         FreeGame gem = games.Single(g => g.Title == "Indie Gem");
         Assert.Equal(GameStore.IndieGala, gem.Store);
     }
+
+    [Fact]
+    public void Parse_StoreNameInsideGameName_IsNotMistakenForTheStore()
+    {
+        const string json = """
+            [{ "title": "My Darkest Witch (IndieGala) Giveaway", "worth": "$4.99", "platforms": "PC, DRM-Free",
+               "description": "Free on IndieGala.", "end_date": "N/A" }]
+            """;
+
+        FreeGame game = Assert.Single(GamerPowerSource.Parse(json));
+        Assert.Equal(GameStore.IndieGala, game.Store);
+    }
 }
