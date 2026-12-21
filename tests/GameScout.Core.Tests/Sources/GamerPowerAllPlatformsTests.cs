@@ -11,8 +11,8 @@ public sealed class GamerPowerAllPlatformsTests
     {
         IReadOnlyList<FreeGame> games = GamerPowerSource.Parse(Samples.GamerPowerAll());
 
-        // Steam + GOG kept; Epic (covered by the Epic source) and the N/A-worth F2P dropped.
-        Assert.Equal(2, games.Count);
+        // Steam, GOG and IndieGala kept; Epic (covered by the Epic source) and the N/A-worth F2P dropped.
+        Assert.Equal(3, games.Count);
         Assert.DoesNotContain(games, g => g.Store == GameStore.Epic);
     }
 
@@ -42,5 +42,32 @@ public sealed class GamerPowerAllPlatformsTests
 
         FreeGame steam = games.Single(g => g.Store == GameStore.Steam);
         Assert.Equal("https://www.gamerpower.com/offers/1/dwarven.jpg", steam.ImageUrl);
+    }
+
+    [Fact]
+    public void Parse_SteamKeyFromAnotherSite_IsMarkedKeyGiveaway()
+    {
+        IReadOnlyList<FreeGame> games = GamerPowerSource.Parse(Samples.GamerPowerAll());
+
+        FreeGame dwarven = games.Single(g => g.Title == "Dwarven Realms");
+        Assert.Equal(ClaimChannel.KeyGiveaway, dwarven.Channel);
+    }
+
+    [Fact]
+    public void Parse_StoreGiveaway_IsMarkedStore()
+    {
+        IReadOnlyList<FreeGame> games = GamerPowerSource.Parse(Samples.GamerPowerAll());
+
+        FreeGame gog = games.Single(g => g.Store == GameStore.Gog);
+        Assert.Equal(ClaimChannel.Store, gog.Channel);
+    }
+
+    [Fact]
+    public void Parse_StoreOnlyInTitle_IsDetectedFromTitle()
+    {
+        IReadOnlyList<FreeGame> games = GamerPowerSource.Parse(Samples.GamerPowerAll());
+
+        FreeGame gem = games.Single(g => g.Title == "Indie Gem");
+        Assert.Equal(GameStore.IndieGala, gem.Store);
     }
 }

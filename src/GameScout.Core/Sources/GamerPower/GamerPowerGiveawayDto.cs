@@ -20,6 +20,9 @@ internal sealed class GamerPowerGiveawayDto
     [JsonPropertyName("open_giveaway_url")]
     public string? OpenGiveawayUrl { get; init; }
 
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+
     [JsonPropertyName("type")]
     public string? Type { get; init; }
 

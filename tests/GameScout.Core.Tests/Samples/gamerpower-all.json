@@ -9,7 +9,8 @@
     "type": "Game",
     "platforms": "PC, Steam",
     "end_date": "N/A",
-    "status": "Active"
+    "status": "Active",
+    "description": "Claim free Steam keys for Dwarven Realms! This Steam Key giveaway requires 10 ARP (Arena Reward Points) to claim a key."
   },
   {
     "id": 3720,
@@ -20,7 +21,8 @@
     "type": "Game",
     "platforms": "PC, Epic Games Store",
     "end_date": "2026-09-10 00:00:00",
-    "status": "Active"
+    "status": "Active",
+    "description": "Grab it free and keep it forever."
   },
   {
     "id": 3730,
@@ -30,6 +32,20 @@
     "open_giveaway_url": "https://www.gamerpower.com/open/gog-classic",
     "type": "Game",
     "platforms": "PC, DRM-Free, GOG",
+    "end_date": "N/A",
+    "status": "Active",
+    "description": "Grab it free and keep it forever."
+  },
+  {
+    "id": 5,
+    "title": "Indie Gem (IndieGala) Giveaway",
+    "worth": "$4.99",
+    "thumbnail": "https://www.gamerpower.com/offers/1/gem.jpg",
+    "image": "https://www.gamerpower.com/offers/1b/gem.jpg",
+    "description": "Add Indie Gem to your IndieGala library for free.",
+    "open_giveaway_url": "https://www.gamerpower.com/open/indie-gem",
+    "type": "Game",
+    "platforms": "PC, DRM-Free",
     "end_date": "N/A",
     "status": "Active"
   },
@@ -41,6 +57,7 @@
     "type": "Game",
     "platforms": "PC, Steam",
     "end_date": "N/A",
-    "status": "Active"
+    "status": "Active",
+    "description": "Grab it free and keep it forever."
   }
 ]
